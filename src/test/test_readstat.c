@@ -325,6 +325,9 @@ cleanup:
     if (test_sas7bcat_large_label_sets() != 0)
         return 1;
 
+    if (test_xport_cport_signature() != 0)
+        return 1;
+
     if (test_txt_schema_bounds() != 0)
         return 1;
 
