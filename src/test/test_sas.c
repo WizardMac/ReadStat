@@ -195,3 +195,39 @@ int test_sas7bcat_large_label_sets(void) {
     buffer_free(buffer);
     return failed;
 }
+
+/* SAS CPORT files are often named .xpt; the XPORT reader should name the
+ * format instead of failing with a generic parse error */
+int test_xport_cport_signature(void) {
+    rt_buffer_t *buffer = buffer_init();
+    rt_buffer_ctx_t buffer_ctx = { .buffer = buffer };
+    const char *header =
+        "**COMPRESSED** **COMPRESSED** **COMPRESSED** **COMPRESSED** **COMPRESSED********"
+        "LIB CONTROL X64_SR12                                                    SAS9.4  ";
+    size_t header_len = strlen(header);
+    readstat_error_t error = READSTAT_OK;
+
+    buffer_grow(buffer, header_len);
+    memcpy(buffer->bytes, header, header_len);
+    buffer->used = header_len;
+
+    readstat_parser_t *parser = readstat_parser_init();
+    readstat_set_open_handler(parser, rt_open_handler);
+    readstat_set_close_handler(parser, rt_close_handler);
+    readstat_set_seek_handler(parser, rt_seek_handler);
+    readstat_set_read_handler(parser, rt_read_handler);
+    readstat_set_update_handler(parser, rt_update_handler);
+    readstat_set_io_ctx(parser, &buffer_ctx);
+
+    error = readstat_parse_xport(parser, NULL, NULL);
+
+    readstat_parser_free(parser);
+    buffer_free(buffer);
+
+    if (error != READSTAT_ERROR_UNSUPPORTED_SAS_CPORT) {
+        printf("Expected a CPORT error for a SAS CPORT file, got: %s\n",
+                readstat_error_message(error));
+        return 1;
+    }
+    return 0;
+}
