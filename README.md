@@ -131,7 +131,7 @@ Standard usage:
 
 Where:
 
-* `<input file>` ends with `.dta`, `.por`, `.sav`, `.sas7bdat`, or `.xpt`and
+* `<input file>` ends with `.dta`, `.por`, `.sav`, `.sas7bdat`, `.xpt`, `.cpt` or `.cport`, and
 * `<output file>` ends with `.dta`, `.por`, `.sav`, `.sas7bdat`, `.xpt` or `.csv`
 
 If [libxlsxwriter](http://libxlsxwriter.github.io) is found at compile-time, an
