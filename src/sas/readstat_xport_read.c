@@ -11,6 +11,7 @@
 #include "../readstat_malloc.h"
 #include "readstat_sas.h"
 #include "readstat_xport.h"
+#include "readstat_cport.h"
 #include "ieee.h"
 
 #define LINE_LEN        80
@@ -190,6 +191,24 @@ static readstat_error_t xport_read_file_label_record(xport_ctx_t *ctx) {
             40, ctx->converter);
     if (retval != READSTAT_OK)
         goto cleanup;
+
+cleanup:
+    return retval;
+}
+
+/* SAS CPORT files are often named .xpt; tell them apart by the first record */
+static readstat_error_t xport_is_cport(xport_ctx_t *ctx, int *is_cport) {
+    char line[LINE_LEN];
+    readstat_io_t *io = ctx->io;
+    readstat_error_t retval = READSTAT_OK;
+
+    ssize_t bytes_read = read_bytes(ctx, line, LINE_LEN);
+    *is_cport = (bytes_read == LINE_LEN && cport_has_signature(line, LINE_LEN));
+
+    if (io->seek(0, READSTAT_SEEK_SET, io->io_ctx) == -1) {
+        retval = READSTAT_ERROR_SEEK;
+        goto cleanup;
+    }
 
 cleanup:
     return retval;
@@ -782,6 +801,16 @@ readstat_error_t readstat_parse_xport(readstat_parser_t *parser, const char *pat
 
     if (io->seek(0, READSTAT_SEEK_SET, io->io_ctx) == -1) {
         retval = READSTAT_ERROR_SEEK;
+        goto cleanup;
+    }
+
+    int is_cport = 0;
+    retval = xport_is_cport(ctx, &is_cport);
+    if (retval != READSTAT_OK)
+        goto cleanup;
+
+    if (is_cport) {
+        retval = cport_parse(parser, ctx->file_size, user_ctx);
         goto cleanup;
     }
 
