@@ -120,7 +120,7 @@ static readstat_error_t xport_read_header_record(xport_ctx_t *ctx, xport_header_
 
     if (matches < 2) {
         const char blank_obsv8[] = "HEADER RECORD*******OBSV8   HEADER RECORD!!!!!!!"
-                "               ";
+                "               "; /* 15 spaces for the blank observation count */
         if (memcmp(line, blank_obsv8, sizeof(blank_obsv8)-1) != 0)
             return READSTAT_ERROR_PARSE;
     }
