@@ -119,7 +119,10 @@ static readstat_error_t xport_read_header_record(xport_ctx_t *ctx, xport_header_
             &xrecord->num4, &xrecord->num5, &xrecord->num6);
 
     if (matches < 2) {
-        return READSTAT_ERROR_PARSE;
+        const char blank_obsv8[] = "HEADER RECORD*******OBSV8   HEADER RECORD!!!!!!!"
+                "               "; /* 15 spaces for the blank observation count */
+        if (memcmp(line, blank_obsv8, sizeof(blank_obsv8)-1) != 0)
+            return READSTAT_ERROR_PARSE;
     }
 
     /* V8 files store the observation count as a 15-character field
@@ -660,6 +663,47 @@ cleanup:
     return retval;
 }
 
+static int xport_matches_header(const char *record, const char *name, int descriptor_size, int namestr_size) {
+    char expected[LINE_LEN + 1];
+    snprintf(expected, sizeof(expected), "HEADER RECORD*******%-8.8sHEADER RECORD!!!!!!!%020d%010d  ",
+            name, descriptor_size, namestr_size);
+    return memcmp(record, expected, LINE_LEN) == 0;
+}
+
+/* A new member follows the last observation and its padding to an 80-byte record. */
+static readstat_error_t xport_check_next_member(xport_ctx_t *ctx, const char *row, size_t remaining,
+        int *is_member) {
+    const char prefix[] = "HEADER RECORD*******";
+    size_t prefix_len = remaining < sizeof(prefix)-1 ? remaining : sizeof(prefix)-1;
+    if (memcmp(row, prefix, prefix_len) != 0)
+        return READSTAT_OK;
+
+    readstat_io_t *io = ctx->io;
+    readstat_off_t row_end = io->seek(0, READSTAT_SEEK_CUR, io->io_ctx);
+    if (row_end == -1)
+        return READSTAT_ERROR_SEEK;
+    readstat_off_t start = row_end - (readstat_off_t)remaining;
+    char records[3 * LINE_LEN];
+    if (start % LINE_LEN || ctx->file_size - start < sizeof(records))
+        return READSTAT_OK;
+    if (io->seek(start, READSTAT_SEEK_SET, io->io_ctx) == -1)
+        return READSTAT_ERROR_SEEK;
+    if (read_bytes(ctx, records, sizeof(records)) != sizeof(records))
+        return READSTAT_ERROR_READ;
+    if (io->seek(row_end, READSTAT_SEEK_SET, io->io_ctx) == -1)
+        return READSTAT_ERROR_SEEK;
+
+    const char *member = ctx->version == 5 ? "MEMBER" : "MEMBV8";
+    const char *descriptor = ctx->version == 5 ? "DSCRPTR" : "DSCPTV8";
+    /* VAX/VMS used a 136-byte NAMESTR instead of the usual 140 bytes. */
+    *is_member = (xport_matches_header(records, member, 160, 140) ||
+                    xport_matches_header(records, member, 160, 136)) &&
+            xport_matches_header(records + LINE_LEN, descriptor, 0, 0) &&
+            memcmp(records + 2 * LINE_LEN, "SAS     ", 8) == 0 &&
+            memcmp(records + 2 * LINE_LEN + (ctx->version == 5 ? 16 : 40), "SASDATA ", 8) == 0;
+    return READSTAT_OK;
+}
+
 static readstat_error_t xport_read_data(xport_ctx_t *ctx) {
     if (!ctx->row_length)
         return READSTAT_OK;
@@ -708,6 +752,15 @@ static readstat_error_t xport_read_data(xport_ctx_t *ctx) {
         if (row_is_blank) {
             num_blank_rows++;
             continue;
+        }
+
+        if (ctx->obs_count == 0 && pos < LINE_LEN && row[pos] == 'H') {
+            int is_member = 0;
+            retval = xport_check_next_member(ctx, row + pos, ctx->row_length - pos, &is_member);
+            if (retval != READSTAT_OK)
+                goto cleanup;
+            if (is_member)
+                break;
         }
 
         while (num_blank_rows) {
