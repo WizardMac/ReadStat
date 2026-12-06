@@ -223,7 +223,8 @@ check_PROGRAMS = \
 	test_readstat \
 	test_dta_days \
 	test_sav_date \
-	test_double_decimals
+	test_double_decimals \
+	test_json_metadata
 
 test_readstat_SOURCES = \
 	src/test/test_buffer.c \
@@ -259,8 +260,15 @@ test_double_decimals_SOURCES = \
 
 test_double_decimals_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99
 
+test_json_metadata_SOURCES = \
+	src/bin/read_csv/jsmn.c \
+	src/bin/read_csv/json_metadata.c \
+	src/test/test_json_metadata.c
 
-TESTS = test_readstat test_dta_days test_sav_date test_double_decimals
+test_json_metadata_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99
+
+
+TESTS = test_readstat test_dta_days test_sav_date test_double_decimals test_json_metadata
 
 EXTRA_PROGRAMS = \
     generate_corpus

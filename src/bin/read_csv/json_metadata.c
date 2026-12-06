@@ -39,7 +39,10 @@ jsmntok_t* find_object_property(const char *js, jsmntok_t *t, const char* propna
     int j = 0;
     for (int i = 0; i < t->size; i++) {
         jsmntok_t* tok = t+1+j;
-        if (match_token(js, tok, propname)) {
+        /* An object key holds its value as its one child, so tok+1 is a
+         * parsed token only when the key has a value. jsmn accepts keys
+         * without one, and the children of an array have none either. */
+        if (tok->size == 1 && match_token(js, tok, propname)) {
             return tok+1;
         }
         j+= slurp_object(tok);
