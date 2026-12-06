@@ -616,7 +616,12 @@ static readstat_error_t sav_read_value_label_record(sav_ctx_t *ctx) {
     }
     if (ctx->bswap)
         var_count = byteswap4(var_count);
-    
+
+    if (var_count > SIZE_MAX / sizeof(uint32_t)) {
+        retval = READSTAT_ERROR_PARSE;
+        goto cleanup;
+    }
+
     if (var_count && (vars = readstat_malloc(var_count * sizeof(uint32_t))) == NULL) {
         retval = READSTAT_ERROR_MALLOC;
         goto cleanup;
