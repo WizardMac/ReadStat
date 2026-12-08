@@ -146,5 +146,8 @@ const char *readstat_error_message(readstat_error_t error_code) {
     if (error_code == READSTAT_ERROR_TOO_MANY_ROWS)
         return "Too many rows for the file format";
 
+    if (error_code == READSTAT_ERROR_NUMERIC_VALUE_LOSES_PRECISION)
+        return "A provided numeric value cannot be stored exactly at the variable's storage width";
+
     return "Unknown error";
 }

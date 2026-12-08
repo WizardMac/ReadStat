@@ -1403,6 +1403,98 @@ static rt_test_group_t _test_groups[] = {
                         }
                     }
                 }
+            },
+            {
+                /* Every value fits its width in both IEEE (sas7bdat) and
+                 * IBM (XPT) form, so the check lets them all through */
+                .label = "Exact short numerics, lossy check on",
+                .test_formats = RT_FORMAT_SAS,
+                .reject_lossy_numerics = 1,
+                .rows = 3,
+                .columns = {
+                    {
+                        .name = "VAR3",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 3,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 8192.0 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = -0.5 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .is_tagged_missing = 1, .tag = 'A' }
+                        }
+                    },
+                    {
+                        .name = "VAR4",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 4,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 2097151.0 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .is_system_missing = 1, .v = { .double_value = NAN } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 0.15625 } }
+                        }
+                    },
+                    {
+                        .name = "VAR8",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 8,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 0.1 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = -1e30 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 3.0 } }
+                        }
+                    }
+                }
+            },
+            {
+                .label = "Fraction too precise for width 3",
+                .test_formats = RT_FORMAT_SAS,
+                .reject_lossy_numerics = 1,
+                .write_error = READSTAT_ERROR_NUMERIC_VALUE_LOSES_PRECISION,
+                .rows = 1,
+                .columns = {
+                    {
+                        .name = "VAR3",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 3,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 0.1 } }
+                        }
+                    }
+                }
+            },
+            {
+                /* 2^24 + 1 needs 25 significant bits: more than the 21 an IEEE
+                 * width-4 numeric keeps, and the 24 an IBM one keeps */
+                .label = "Integer too large for width 4",
+                .test_formats = RT_FORMAT_SAS,
+                .reject_lossy_numerics = 1,
+                .write_error = READSTAT_ERROR_NUMERIC_VALUE_LOSES_PRECISION,
+                .rows = 1,
+                .columns = {
+                    {
+                        .name = "VAR4",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 4,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 16777217.0 } }
+                        }
+                    }
+                }
+            },
+            {
+                .label = "Value outside the range of IBM floats",
+                .test_formats = RT_FORMAT_XPORT,
+                .reject_lossy_numerics = 1,
+                .write_error = READSTAT_ERROR_NUMERIC_VALUE_LOSES_PRECISION,
+                .rows = 1,
+                .columns = {
+                    {
+                        .name = "VAR8",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = -1e100 } }
+                        }
+                    }
+                }
             }
         }
     },

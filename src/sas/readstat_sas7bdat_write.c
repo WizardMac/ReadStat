@@ -1675,6 +1675,21 @@ static readstat_error_t sas7bdat_write_double(void *row, const readstat_variable
     return READSTAT_OK;
 }
 
+/* A value is stored exactly if the low-order bytes that a short numeric
+ * drops are all zero */
+static int sas7bdat_numeric_value_is_exact(const readstat_variable_t *var, double value) {
+    size_t width = sas7bdat_variable_width(var->type, var->storage_width);
+    const unsigned char *bytes = (const unsigned char *)&value;
+    int little_endian = machine_is_little_endian();
+    size_t i;
+
+    for (i=0; i<sizeof(double) - width; i++) {
+        if (bytes[little_endian ? i : sizeof(double) - 1 - i])
+            return 0;
+    }
+    return 1;
+}
+
 static readstat_error_t sas7bdat_write_float(void *row, const readstat_variable_t *var, float value) {
     return sas7bdat_write_double(row, var, value);
 }
@@ -1860,6 +1875,7 @@ readstat_error_t readstat_begin_writing_sas7bdat(readstat_writer_t *writer, void
         writer->version = SAS_DEFAULT_FILE_VERSION;
 
     writer->callbacks.metadata_ok = &sas7bdat_metadata_ok;
+    writer->callbacks.numeric_value_is_exact = &sas7bdat_numeric_value_is_exact;
     writer->callbacks.write_int8 = &sas7bdat_write_int8;
     writer->callbacks.write_int16 = &sas7bdat_write_int16;
     writer->callbacks.write_int32 = &sas7bdat_write_int32;
