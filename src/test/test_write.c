@@ -133,9 +133,11 @@ readstat_error_t write_file_to_buffer(rt_test_file_t *file, rt_buffer_t *buffer,
                     }
                 }
             }
+        } else if (column->user_width > 0) {
+            max_len = column->user_width;
         }
 
-        readstat_variable_t *variable = readstat_add_variable(writer, 
+        readstat_variable_t *variable = readstat_add_variable(writer,
                 column->name, column->type, max_len);
 
         readstat_variable_set_alignment(variable, column->alignment);
