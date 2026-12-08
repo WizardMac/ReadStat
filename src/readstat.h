@@ -112,7 +112,8 @@ typedef enum readstat_error_e {
     READSTAT_ERROR_DUPLICATE_VALUE_LABEL,
     READSTAT_ERROR_UNUSED_STRING_REF,
     READSTAT_ERROR_DUPLICATE_VARIABLE_NAME,
-    READSTAT_ERROR_TOO_MANY_ROWS
+    READSTAT_ERROR_TOO_MANY_ROWS,
+    READSTAT_ERROR_NUMERIC_VALUE_LOSES_PRECISION
 } readstat_error_t;
 
 const char *readstat_error_message(readstat_error_t error_code);
@@ -467,6 +468,7 @@ typedef readstat_error_t (*readstat_write_row_callback)(void *writer, void *row_
 typedef readstat_error_t (*readstat_end_data_callback)(void *writer);
 typedef void (*readstat_module_ctx_free_callback)(void *module_ctx);
 typedef readstat_error_t (*readstat_metadata_ok_callback)(void *writer);
+typedef int (*readstat_numeric_value_is_exact_callback)(const readstat_variable_t *variable, double value);
 
 typedef struct readstat_writer_callbacks_s {
     readstat_variable_width_callback    variable_width;
@@ -486,6 +488,8 @@ typedef struct readstat_writer_callbacks_s {
     readstat_end_data_callback          end_data;
     readstat_module_ctx_free_callback   module_ctx_free;
     readstat_metadata_ok_callback       metadata_ok;
+    /* Optional: whether a numeric value survives storage at the variable's width */
+    readstat_numeric_value_is_exact_callback numeric_value_is_exact;
 } readstat_writer_callbacks_t;
 
 /* You'll need to define one of these to get going. Should return # bytes written,
@@ -533,6 +537,7 @@ typedef struct readstat_writer_s {
     void                       *user_ctx;
 
     int                         initialized;
+    int                         reject_lossy_numerics;
 } readstat_writer_t;
 
 /* Writer API */
@@ -618,6 +623,12 @@ readstat_error_t readstat_writer_set_compression(readstat_writer_t *writer,
         readstat_compress_t compression); 
         // READSTAT_COMPRESS_BINARY is supported only with sas7bdat and SAV files (i.e. ZSAV files)
         // READSTAT_COMPRESS_ROWS is supported only with sas7bdat and SAV files
+readstat_error_t readstat_writer_set_reject_lossy_numerics(readstat_writer_t *writer,
+        int reject_lossy_numerics);
+        // When set, readstat_insert_*_value() returns READSTAT_ERROR_NUMERIC_VALUE_LOSES_PRECISION
+        // instead of storing a numeric value that would not read back exactly, e.g. because
+        // the variable's storage width is too short. Applies to sas7bdat and SAS Transport
+        // files; defaults to 0 (values are truncated silently, as SAS does).
 
 // Optional error handler
 readstat_error_t readstat_writer_set_error_handler(readstat_writer_t *writer, 

@@ -1,4 +1,5 @@
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -502,6 +503,27 @@ static readstat_error_t xport_write_double(void *row, const readstat_variable_t 
     return READSTAT_OK;
 }
 
+/* Converts the value to IBM format, truncates it to the storage width as
+ * xport_write_double() does, and checks that it converts back unchanged.
+ * This also catches values outside the range of IBM floats. */
+static int xport_numeric_value_is_exact(const readstat_variable_t *var, double value) {
+    unsigned char full_value[8];
+    double stored = 0.0;
+
+    if (isnan(value))
+        return 1;
+
+    if (cnxptiee(&value, CN_TYPE_NATIVE, full_value, CN_TYPE_XPORT))
+        return 0;
+
+    memset(full_value + var->storage_width, 0, sizeof(full_value) - var->storage_width);
+
+    if (cnxptiee(full_value, CN_TYPE_XPORT, &stored, CN_TYPE_NATIVE))
+        return 0;
+
+    return stored == value;
+}
+
 static readstat_error_t xport_write_float(void *row, const readstat_variable_t *var, float value) {
     return xport_write_double(row, var, value);
 }
@@ -575,6 +597,7 @@ readstat_error_t readstat_begin_writing_xport(readstat_writer_t *writer, void *u
         writer->version = XPORT_DEFAULT_VERSION;
 
     writer->callbacks.metadata_ok = &xport_metadata_ok;
+    writer->callbacks.numeric_value_is_exact = &xport_numeric_value_is_exact;
     writer->callbacks.write_int8 = &xport_write_int8;
     writer->callbacks.write_int16 = &xport_write_int16;
     writer->callbacks.write_int32 = &xport_write_int32;
