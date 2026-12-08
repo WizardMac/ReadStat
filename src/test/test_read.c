@@ -235,6 +235,11 @@ static int handle_variable(int index, readstat_variable_t *variable,
                 readstat_variable_get_display_width(variable),
                 "Column display widths");
 
+    if (column->type != READSTAT_TYPE_STRING && column->user_width)
+        push_error_if_doubles_differ(rt_ctx, column->user_width,
+                readstat_variable_get_storage_width(variable),
+                "Numeric storage widths");
+
     push_error_if_doubles_differ(rt_ctx, column->missing_ranges_count,
             readstat_variable_get_missing_ranges_count(variable),
             "Missing values count");
