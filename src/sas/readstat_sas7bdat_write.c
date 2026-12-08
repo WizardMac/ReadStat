@@ -183,11 +183,19 @@ static size_t align8(size_t v) {
     return (v + 7) / 8 * 8;
 }
 
+/* SAS stores numerics in 3 to 8 bytes; a width of 0 means the default of 8 */
+#define SAS7BDAT_MIN_DOUBLE_SIZE 3
+#define SAS7BDAT_MAX_DOUBLE_SIZE 8
+
 static size_t sas7bdat_variable_width(readstat_type_t type, size_t user_width) {
     if (type == READSTAT_TYPE_STRING) {
         return user_width;
     }
-    return 8;
+    if (user_width == 0 || user_width >= SAS7BDAT_MAX_DOUBLE_SIZE)
+        return SAS7BDAT_MAX_DOUBLE_SIZE;
+    if (user_width <= SAS7BDAT_MIN_DOUBLE_SIZE)
+        return SAS7BDAT_MIN_DOUBLE_SIZE;
+    return user_width;
 }
 
 static size_t sas7bdat_variable_size_overhead(sas7bdat_write_ctx_t *ctx) {
@@ -1651,9 +1659,35 @@ static void sas7bdat_module_ctx_free(void *module_ctx) {
     sas7bdat_write_ctx_free(module_ctx);
 }
 
+/* A short numeric keeps the most significant bytes of the double (sign,
+ * exponent and high mantissa bits). The file uses native byte order, so on
+ * little-endian machines these are the last bytes and on big-endian
+ * machines the first. */
 static readstat_error_t sas7bdat_write_double(void *row, const readstat_variable_t *var, double value) {
-    memcpy(row, &value, sizeof(double));
+    size_t width = sas7bdat_variable_width(var->type, var->storage_width);
+    const unsigned char *bytes = (const unsigned char *)&value;
+
+    if (machine_is_little_endian()) {
+        memcpy(row, bytes + sizeof(double) - width, width);
+    } else {
+        memcpy(row, bytes, width);
+    }
     return READSTAT_OK;
+}
+
+/* A value is stored exactly if the low-order bytes that a short numeric
+ * drops are all zero */
+static int sas7bdat_numeric_value_is_exact(const readstat_variable_t *var, double value) {
+    size_t width = sas7bdat_variable_width(var->type, var->storage_width);
+    const unsigned char *bytes = (const unsigned char *)&value;
+    int little_endian = machine_is_little_endian();
+    size_t i;
+
+    for (i=0; i<sizeof(double) - width; i++) {
+        if (bytes[little_endian ? i : sizeof(double) - 1 - i])
+            return 0;
+    }
+    return 1;
 }
 
 static readstat_error_t sas7bdat_write_float(void *row, const readstat_variable_t *var, float value) {
@@ -1841,6 +1875,7 @@ readstat_error_t readstat_begin_writing_sas7bdat(readstat_writer_t *writer, void
         writer->version = SAS_DEFAULT_FILE_VERSION;
 
     writer->callbacks.metadata_ok = &sas7bdat_metadata_ok;
+    writer->callbacks.numeric_value_is_exact = &sas7bdat_numeric_value_is_exact;
     writer->callbacks.write_int8 = &sas7bdat_write_int8;
     writer->callbacks.write_int16 = &sas7bdat_write_int16;
     writer->callbacks.write_int32 = &sas7bdat_write_int32;

@@ -53,6 +53,7 @@ readstat_error_t write_file_to_buffer(rt_test_file_t *file, rt_buffer_t *buffer,
     }
     readstat_writer_set_table_name(writer, file->table_name);
     readstat_writer_set_error_handler(writer, &handle_error);
+    readstat_writer_set_reject_lossy_numerics(writer, file->reject_lossy_numerics);
     if (file->timestamp.tm_year) {
         struct tm timestamp = file->timestamp;
         timestamp.tm_isdst = -1;
@@ -133,9 +134,11 @@ readstat_error_t write_file_to_buffer(rt_test_file_t *file, rt_buffer_t *buffer,
                     }
                 }
             }
+        } else if (column->user_width > 0) {
+            max_len = column->user_width;
         }
 
-        readstat_variable_t *variable = readstat_add_variable(writer, 
+        readstat_variable_t *variable = readstat_add_variable(writer,
                 column->name, column->type, max_len);
 
         readstat_variable_set_alignment(variable, column->alignment);

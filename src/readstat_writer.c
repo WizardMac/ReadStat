@@ -584,6 +584,12 @@ readstat_error_t readstat_writer_set_compression(readstat_writer_t *writer,
     return READSTAT_OK;
 }
 
+readstat_error_t readstat_writer_set_reject_lossy_numerics(readstat_writer_t *writer,
+        int reject_lossy_numerics) {
+    writer->reject_lossy_numerics = !!reject_lossy_numerics;
+    return READSTAT_OK;
+}
+
 readstat_error_t readstat_writer_set_error_handler(readstat_writer_t *writer, 
         readstat_error_handler error_handler) {
     writer->error_handler = error_handler;
@@ -614,12 +620,25 @@ readstat_error_t readstat_begin_row(readstat_writer_t *writer) {
     return retval;
 }
 
+static readstat_error_t readstat_validate_numeric_value(readstat_writer_t *writer,
+        const readstat_variable_t *variable, double value) {
+    if (writer->reject_lossy_numerics && writer->callbacks.numeric_value_is_exact &&
+            !writer->callbacks.numeric_value_is_exact(variable, value))
+        return READSTAT_ERROR_NUMERIC_VALUE_LOSES_PRECISION;
+
+    return READSTAT_OK;
+}
+
 // Then call one of these for each variable
 readstat_error_t readstat_insert_int8_value(readstat_writer_t *writer, const readstat_variable_t *variable, int8_t value) {
     if (!writer->initialized || writer->row == NULL)
         return READSTAT_ERROR_WRITER_NOT_INITIALIZED;
     if (variable->type != READSTAT_TYPE_INT8)
         return READSTAT_ERROR_VALUE_TYPE_MISMATCH;
+
+    readstat_error_t retval = readstat_validate_numeric_value(writer, variable, value);
+    if (retval != READSTAT_OK)
+        return retval;
 
     return writer->callbacks.write_int8(&writer->row[variable->offset], variable, value);
 }
@@ -630,6 +649,10 @@ readstat_error_t readstat_insert_int16_value(readstat_writer_t *writer, const re
     if (variable->type != READSTAT_TYPE_INT16)
         return READSTAT_ERROR_VALUE_TYPE_MISMATCH;
 
+    readstat_error_t retval = readstat_validate_numeric_value(writer, variable, value);
+    if (retval != READSTAT_OK)
+        return retval;
+
     return writer->callbacks.write_int16(&writer->row[variable->offset], variable, value);
 }
 
@@ -638,6 +661,10 @@ readstat_error_t readstat_insert_int32_value(readstat_writer_t *writer, const re
         return READSTAT_ERROR_WRITER_NOT_INITIALIZED;
     if (variable->type != READSTAT_TYPE_INT32)
         return READSTAT_ERROR_VALUE_TYPE_MISMATCH;
+
+    readstat_error_t retval = readstat_validate_numeric_value(writer, variable, value);
+    if (retval != READSTAT_OK)
+        return retval;
 
     return writer->callbacks.write_int32(&writer->row[variable->offset], variable, value);
 }
@@ -648,6 +675,10 @@ readstat_error_t readstat_insert_float_value(readstat_writer_t *writer, const re
     if (variable->type != READSTAT_TYPE_FLOAT)
         return READSTAT_ERROR_VALUE_TYPE_MISMATCH;
 
+    readstat_error_t retval = readstat_validate_numeric_value(writer, variable, value);
+    if (retval != READSTAT_OK)
+        return retval;
+
     return writer->callbacks.write_float(&writer->row[variable->offset], variable, value);
 }
 
@@ -656,6 +687,10 @@ readstat_error_t readstat_insert_double_value(readstat_writer_t *writer, const r
         return READSTAT_ERROR_WRITER_NOT_INITIALIZED;
     if (variable->type != READSTAT_TYPE_DOUBLE)
         return READSTAT_ERROR_VALUE_TYPE_MISMATCH;
+
+    readstat_error_t retval = readstat_validate_numeric_value(writer, variable, value);
+    if (retval != READSTAT_OK)
+        return retval;
 
     return writer->callbacks.write_double(&writer->row[variable->offset], variable, value);
 }
