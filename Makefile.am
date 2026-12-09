@@ -22,6 +22,7 @@ libreadstat_la_SOURCES = \
 	src/sas/readstat_sas7bdat_write.c \
 	src/sas/readstat_sas_rle.c \
 	src/sas/readstat_sas_rdc.c \
+	src/sas/readstat_cport_read.c \
 	src/sas/readstat_xport.c \
 	src/sas/readstat_xport_read.c \
 	src/sas/readstat_xport_write.c \
@@ -96,6 +97,9 @@ EXTRA_DIST = \
 	resources/compression_type_0x0d.sas7bdat \
 	resources/format_with_default_32bit.sas7bcat \
 	resources/format_with_default_64bit.sas7bcat \
+	resources/cport_basic_win94.xpt \
+	resources/cport_basic_viya_nocompress.xpt \
+	resources/cport_encoding_viya.xpt \
 	resources/sav_missing_continuations.sav
 
 include_HEADERS = src/readstat.h
@@ -113,6 +117,7 @@ noinst_HEADERS = \
        src/sas/readstat_sas.h \
        src/sas/readstat_sas_rle.h \
        src/sas/readstat_sas_rdc.h \
+       src/sas/readstat_cport.h \
        src/sas/readstat_xport.h \
        src/sas/readstat_xport_parse_format.h \
        src/spss/readstat_por.h \

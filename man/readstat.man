@@ -29,7 +29,11 @@ should be a file with one of the following extensions:
 SAS binary file, created with SAS version 7 or newer
 .TP
 .IR xpt
-SAS portable file, version 5 or version 8, created with the SAS XPORT command
+SAS portable file, version 5 or version 8, created with the SAS XPORT command,
+or SAS transport file created with PROC CPORT (read only)
+.TP
+.IR cpt ", " cport
+SAS transport file created with PROC CPORT (read only)
 .TP
 .IR sav
 SPSS uncompressed binary file
