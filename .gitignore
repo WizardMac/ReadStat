@@ -57,3 +57,4 @@ vcpkg_installed/
 **/*.vcxproj.user
 Debug/
 Release/
+!.devcontainer/devcontainer.json
