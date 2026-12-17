@@ -160,7 +160,7 @@ jobs:
           $failed = @()
           ./VS17/x64/Release/ReadStat_App.exe --version
           if ($LASTEXITCODE -ne 0) { $failed += "ReadStat_App" }
-          $tests = @("double_decimals", "dta_days", "sav_date", "readstat")
+          $tests = @("double_decimals", "dta_days", "json_metadata", "sav_date", "readstat")
           foreach ($test in $tests) {
             Write-Host "Running $test..."
             & "./VS17/x64/Release/ReadStat_Test_$test.exe"
