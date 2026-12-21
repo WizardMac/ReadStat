@@ -2934,6 +2934,38 @@ static rt_test_group_t _test_groups[] = {
                         }
                     }
                 }
+            },
+
+            {
+                /* The double key does not fit an int32, which the label set
+                 * also stores: narrowing it with a plain cast is undefined */
+                .label = "SAV out-of-range value label keys",
+                .test_formats = RT_FORMAT_SAV,
+                .label_sets_count = 1,
+                .label_sets = {
+                    {
+                        .name = "labels0",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .value_labels_count = 2,
+                        .value_labels = {
+                            {
+                                .value = { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 1e300 } },
+                                .label = "Large"
+                            },
+                            {
+                                .value = { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = -1e300 } },
+                                .label = "Small"
+                            }
+                        }
+                    }
+                },
+                .columns = {
+                    {
+                        .name = "VAR1",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .label_set = "labels0"
+                    }
+                }
             }
         }
     },
