@@ -1338,6 +1338,76 @@ static rt_test_group_t _test_groups[] = {
     },
 
     {
+        .label = "SAS numeric widths",
+        .tests = {
+            {
+                /* Each value needs no more mantissa bits than its width keeps
+                 * (12 bits at width 3, 20 at 4, 28 at 5), so it round-trips
+                 * exactly, as do system and tagged missing values (#448) */
+                .label = "Short numerics",
+                .test_formats = RT_FORMAT_SAS,
+                .rows = 4,
+                .columns = {
+                    {
+                        .name = "VAR3",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 3,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 1.0 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = -8191.0 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .is_system_missing = 1, .v = { .double_value = NAN } },
+                            { .type = READSTAT_TYPE_DOUBLE, .is_tagged_missing = 1, .tag = 'A' }
+                        }
+                    },
+                    {
+                        .name = "VAR4",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 4,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 2097151.0 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 0.0 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = -0.75 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .is_tagged_missing = 1, .tag = 'Z' }
+                        }
+                    },
+                    {
+                        .name = "VAR5",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 5,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 123456789.0 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 0.15625 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .is_system_missing = 1, .v = { .double_value = NAN } },
+                            { .type = READSTAT_TYPE_DOUBLE, .is_tagged_missing = 1, .tag = '_' }
+                        }
+                    },
+                    {
+                        .name = "VAR8",
+                        .type = READSTAT_TYPE_DOUBLE,
+                        .user_width = 8,
+                        .values = {
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 0.1 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = -1e30 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .v = { .double_value = 3.0 } },
+                            { .type = READSTAT_TYPE_DOUBLE, .is_system_missing = 1, .v = { .double_value = NAN } }
+                        }
+                    },
+                    {
+                        .name = "STR",
+                        .type = READSTAT_TYPE_STRING,
+                        .values = {
+                            { .type = READSTAT_TYPE_STRING, .v = { .string_value = "a" } },
+                            { .type = READSTAT_TYPE_STRING, .v = { .string_value = "bb" } },
+                            { .type = READSTAT_TYPE_STRING, .v = { .string_value = "" } },
+                            { .type = READSTAT_TYPE_STRING, .v = { .string_value = "dddd" } }
+                        }
+                    }
+                }
+            }
+        }
+    },
+
+    {
         .label = "Display widths",
         .tests = {
             {
