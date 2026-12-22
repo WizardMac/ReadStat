@@ -278,6 +278,26 @@ int main(int argc, char *argv[]) {
                             int32_t unknown = -1;
                             memcpy(&buffer->bytes[80], &unknown, sizeof(unknown));
                         }
+                        if (file->append_xport_member) {
+                            /* Older V8 writers leave the observation count blank. */
+                            if (f == RT_FORMAT_XPORT_8) {
+                                for (size_t offset=0; offset<buffer->used; offset+=80) {
+                                    if (memcmp(buffer->bytes + offset + 20, "OBSV8   ", 8) == 0) {
+                                        memset(buffer->bytes + offset + 48, ' ', 15);
+                                        break;
+                                    }
+                                }
+                            }
+                            /* Repeat the member, leaving out the three library records. */
+                            size_t member_size = buffer->used - 3 * 80;
+                            buffer_grow(buffer, member_size);
+                            if (!buffer->bytes) {
+                                error = READSTAT_ERROR_MALLOC;
+                                goto cleanup;
+                            }
+                            memcpy(buffer->bytes + buffer->used, buffer->bytes + 3 * 80, member_size);
+                            buffer->used += member_size;
+                        }
                     } else {
                         error = buffer_read_from_resource(buffer, file->resource_name);
                         if (error != READSTAT_OK)
