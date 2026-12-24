@@ -48,46 +48,41 @@ you'll need to install [gettext](https://www.gnu.org/software/gettext/).
 Installation on Windows
 --
 
-ReadStat now includes a Microsoft Visual Studio project file that includes
-build targets for the library and tests. See the [VS17](./VS17) folder for
-the Windows build.
+For Visual Studio (MSVC), ReadStat includes a CMake build
+([CMakeLists.txt](./CMakeLists.txt), [CMakePresets.json](./CMakePresets.json)).
+It is for Windows with MSVC only and mirrors the Autotools build, which remains
+the authoritative build on all platforms. If you add sources or tests to
+`Makefile.am`, please add them to `CMakeLists.txt` as well.
 
-The Visual Studio projects get their dependencies (iconv, zlib) exclusively
-from [vcpkg](https://vcpkg.io/), using the [vcpkg.json](./vcpkg.json)
-manifest in the repository root; separately built libraries in custom
-folders are not supported. Visual Studio 2022 and later ship with vcpkg:
+The CMake build gets its dependencies (iconv, zlib) exclusively from
+[vcpkg](https://vcpkg.io/), using the [vcpkg.json](./vcpkg.json) manifest in
+the repository root. Visual Studio 2022 (17.6 or later) ships with vcpkg:
 
-1. In the Visual Studio Installer, make sure the "vcpkg package manager"
-   component is installed (it is part of the "Desktop development with C++"
-   workload).
-2. Once, in a Developer PowerShell, enable the MSBuild integration:
+1. In the Visual Studio Installer, make sure the "C++ CMake tools for Windows"
+   and "vcpkg package manager" components are installed (both are part of the
+   "Desktop development with C++" workload).
+2. Open the repository folder in Visual Studio (File > Open > Folder) and
+   select a configuration preset such as "x64 Debug". The first configure of
+   each preset downloads and builds the dependencies, which can take ten
+   minutes or more.
+3. Build with Build > Build All, and run the tests from the Test Explorer.
 
-       vcpkg integrate install
+To build from a Developer PowerShell instead, set `VCPKG_ROOT` to a vcpkg
+installation (e.g. `$env:VCPKG_ROOT = "$env:VSINSTALLDIR\VC\vcpkg"`), then:
 
-3. Open `VS17/ReadStat.sln` and build. The first build of each platform
-   downloads and builds the dependencies, which can take ten minutes or
-   more.
+    cmake --preset x64-release
+    cmake --build --preset x64-release
+    ctest --preset x64-release
 
-MSBuild then finds the headers, links the libraries and copies the DLLs next
-to the executables automatically. To build from a developer command prompt
-instead:
+Presets exist for `x64-debug`, `x64-release`, `x86-debug` and `x86-release`.
+Use a Developer PowerShell for the matching architecture.
 
-    MSBuild VS17\ReadStat.sln /p:Configuration=Release /p:Platform=x64
-
-The Visual Studio build of the `readstat` command-line tool leaves out two
-optional features: reading CSV files (needs libcsv) and writing Excel files
-(needs libxlsxwriter). The manifest provides them as the vcpkg features
-`csv` and `xlsx`. To enable them:
-
-* Enable the vcpkg feature, e.g. by adding
-  `<VcpkgAdditionalInstallOptions>--x-feature=csv --x-feature=xlsx</VcpkgAdditionalInstallOptions>`
-  to the `Vcpkg` property group in `VS17/PropertySheet.props`.
-* For CSV input: define `HAVE_CSVREADER=1` and add
-  `src/bin/read_csv/read_csv.c` to `VS17/ReadStat_App/ReadStat_App.vcxproj`.
-* For XLSX output: define `HAVE_XLSXWRITER=1` and add
-  `src/bin/write/mod_xlsx.c` to the same project.
-
-The libraries are linked automatically through the vcpkg integration.
+The `readstat` command-line tool has two optional features: reading CSV
+files (needs libcsv) and writing Excel files (needs libxlsxwriter). The
+manifest provides them as the vcpkg features `csv` and `xlsx`. The
+`x64-debug-full` preset enables both; for other presets, set the CMake
+options `READSTAT_WITH_CSV` and `READSTAT_WITH_XLSX` and add the features to
+`VCPKG_MANIFEST_FEATURES`, e.g. in a `CMakeUserPresets.json`.
 
 The `builtin-baseline` in `vcpkg.json` pins the vcpkg version, and with it
 the library versions, for local and CI builds. It can be bumped by running
