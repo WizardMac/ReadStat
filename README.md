@@ -9,7 +9,7 @@ Originally developed for [Wizard](https://www.wizardmac.com/), ReadStat is a
 command-line tool and MIT-licensed C library for reading files from popular
 stats packages. Supported data formats include:
 
-* SAS: SAS7BDAT (binary file) and XPORT (transport file)
+* SAS: SAS7BDAT (binary file), XPORT (transport file) and CPORT (transport file, read only)
 * Stata: DTA (binary file) versions 104-119
 * SPSS: POR (portable file), SAV (binary file), and ZSAV (compressed binary)
 
@@ -131,7 +131,7 @@ Standard usage:
 
 Where:
 
-* `<input file>` ends with `.dta`, `.por`, `.sav`, `.sas7bdat`, or `.xpt`and
+* `<input file>` ends with `.dta`, `.por`, `.sav`, `.sas7bdat`, `.xpt`, `.cpt` or `.cport`, and
 * `<output file>` ends with `.dta`, `.por`, `.sav`, `.sas7bdat`, `.xpt` or `.csv`
 
 If [libxlsxwriter](http://libxlsxwriter.github.io) is found at compile-time, an
