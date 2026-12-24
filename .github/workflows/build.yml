@@ -143,33 +143,16 @@ jobs:
           git -C "$env:VCPKG_INSTALLATION_ROOT" fetch --quiet origin $baseline
           git -C "$env:VCPKG_INSTALLATION_ROOT" checkout --quiet --force $baseline
           & "$env:VCPKG_INSTALLATION_ROOT\bootstrap-vcpkg.bat" -disableMetrics
-          vcpkg integrate install
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
 
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v3
+      - name: Configure
+        run: cmake --preset ci-x64
 
       - name: Build
-        run: |
-          MSBuild ./VS17/ReadStat.sln /p:Configuration=Release /p:Platform=x64 /p:VcpkgTriplet=x64-windows-release /nologo
-     
+        run: cmake --build --preset ci-x64
+
+      - name: Smoke test
+        run: ./out/build/ci-x64/Release/readstat.exe --version
+
       - name: Test
-        shell: pwsh
-        run: |
-          # pwsh only fails the step on the last command's exit code, so
-          # check each executable explicitly
-          $failed = @()
-          ./VS17/x64/Release/ReadStat_App.exe --version
-          if ($LASTEXITCODE -ne 0) { $failed += "ReadStat_App" }
-          $tests = @("double_decimals", "dta_days", "json_metadata", "sav_date", "readstat")
-          foreach ($test in $tests) {
-            Write-Host "Running $test..."
-            & "./VS17/x64/Release/ReadStat_Test_$test.exe"
-            if ($LASTEXITCODE -ne 0) {
-              Write-Host "::error::$test exited with code $LASTEXITCODE"
-              $failed += $test
-            }
-          }
-          if ($failed.Count -gt 0) {
-            Write-Host "Failed: $($failed -join ', ')"
-            exit 1
-          }
+        run: ctest --preset ci-x64

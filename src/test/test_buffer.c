@@ -46,8 +46,15 @@ void buffer_ctx_reset(rt_buffer_ctx_t *buffer_ctx) {
 }
 
 readstat_error_t buffer_read_from_resource(rt_buffer_t *buffer, char *resource_name) {
-    /* srcdir is exported by the automake test harness for VPATH builds */
+    /* srcdir is exported by the automake test harness for VPATH builds.
+     * Builds that run tests outside of such a harness (e.g. the Windows
+     * CMake build, when a test is started from the IDE) can provide the
+     * source directory at compile time instead. */
     const char *srcdir = getenv("srcdir");
+#ifdef READSTAT_TEST_SRCDIR
+    if (srcdir == NULL)
+        srcdir = READSTAT_TEST_SRCDIR;
+#endif
     if (srcdir == NULL)
         srcdir = ".";
     const char *path_prefix = "/resources/";
