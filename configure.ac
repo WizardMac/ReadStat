@@ -1,4 +1,4 @@
-# Update this with each release. Be sure to change VS17/PropertySheet.props too
+# Update this with each release. The Windows CMake build reads the version from here
 AC_INIT([ReadStat],[1.1.9],[https://github.com/WizardMac/ReadStat/issues],[readstat],[https://github.com/WizardMac/ReadStat])
 AC_CONFIG_MACRO_DIRS([m4])
 AM_INIT_AUTOMAKE([foreign subdir-objects])

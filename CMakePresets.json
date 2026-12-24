@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "vcpkg-base",
+      "hidden": true,
+      "description": "Windows only; the Autotools build is used on other platforms.",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-base",
+      "hidden": true,
+      "inherits": "vcpkg-base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "cl"
+      }
+    },
+    {
+      "name": "ci-x64",
+      "displayName": "x64 (CI, Visual Studio generator)",
+      "description": "For GitHub Actions only (hidden elsewhere). No generator given: CMake picks the newest installed Visual Studio, so no developer environment is needed.",
+      "inherits": "vcpkg-base",
+      "condition": {
+        "type": "allOf",
+        "conditions": [
+          { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+          { "type": "equals", "lhs": "$env{GITHUB_ACTIONS}", "rhs": "true" }
+        ]
+      },
+      "architecture": { "value": "x64", "strategy": "set" },
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-release" }
+    },
+    {
+      "name": "x64-base",
+      "hidden": true,
+      "inherits": "windows-base",
+      "architecture": { "value": "x64", "strategy": "external" },
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows" }
+    },
+    {
+      "name": "x86-base",
+      "hidden": true,
+      "inherits": "windows-base",
+      "architecture": { "value": "x86", "strategy": "external" },
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x86-windows" }
+    },
+    {
+      "name": "x64-debug",
+      "displayName": "x64 Debug",
+      "inherits": "x64-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "x64-release",
+      "displayName": "x64 Release",
+      "inherits": "x64-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "x86-debug",
+      "displayName": "x86 Debug",
+      "inherits": "x86-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "x86-release",
+      "displayName": "x86 Release",
+      "inherits": "x86-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "x64-debug-full",
+      "displayName": "x64 Debug (with CSV input and XLSX output)",
+      "inherits": "x64-debug",
+      "cacheVariables": {
+        "VCPKG_MANIFEST_FEATURES": "csv;xlsx",
+        "READSTAT_WITH_CSV": "ON",
+        "READSTAT_WITH_XLSX": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "x64-debug", "configurePreset": "x64-debug" },
+    { "name": "x64-release", "configurePreset": "x64-release" },
+    { "name": "x86-debug", "configurePreset": "x86-debug" },
+    { "name": "x86-release", "configurePreset": "x86-release" },
+    { "name": "x64-debug-full", "configurePreset": "x64-debug-full" },
+    { "name": "ci-x64", "configurePreset": "ci-x64", "configuration": "Release" }
+  ],
+  "testPresets": [
+    {
+      "name": "test-base",
+      "hidden": true,
+      "output": { "outputOnFailure": true }
+    },
+    { "name": "x64-debug", "inherits": "test-base", "configurePreset": "x64-debug" },
+    { "name": "x64-release", "inherits": "test-base", "configurePreset": "x64-release" },
+    { "name": "x86-debug", "inherits": "test-base", "configurePreset": "x86-debug" },
+    { "name": "x86-release", "inherits": "test-base", "configurePreset": "x86-release" },
+    { "name": "x64-debug-full", "inherits": "test-base", "configurePreset": "x64-debug-full" },
+    { "name": "ci-x64", "inherits": "test-base", "configurePreset": "ci-x64", "configuration": "Release" }
+  ]
+}

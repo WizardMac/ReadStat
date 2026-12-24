@@ -3551,7 +3551,7 @@ static rt_test_group_t _test_groups[] = {
                             { .type = READSTAT_TYPE_FLOAT, .v = { .float_value = 30.0 } }, 
                             { .type = READSTAT_TYPE_FLOAT, .v = { .float_value = 20.0 } }, 
                             { .type = READSTAT_TYPE_FLOAT, .v = { .float_value = 15.0 } },
-                            { .type = READSTAT_TYPE_FLOAT, .v = { .float_value = 3.14159 } },
+                            { .type = READSTAT_TYPE_FLOAT, .v = { .float_value = 3.14159f } },
                             { .type = READSTAT_TYPE_FLOAT, .is_system_missing = 1, .v = { .float_value = NAN } },
                             { .type = READSTAT_TYPE_FLOAT, .is_system_missing = 1 }
                         }

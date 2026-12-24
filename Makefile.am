@@ -84,6 +84,9 @@ endif
 dist_man1_MANS = man/readstat.man man/extract_metadata.man
 
 EXTRA_DIST = \
+	CMakeLists.txt \
+	CMakePresets.json \
+	vcpkg.json \
 	resources/datetime.sas7bdat \
 	resources/strl_119.dta \
 	resources/binary_strl_118.dta \
