@@ -50,11 +50,10 @@ generate_corpus
 *.csv
 *.json
 !vcpkg.json
+!CMakePresets.json
 vcpkg_installed/
+out/
 *.py
 *.tar.gz
 *.zip
 .DS_Store
-**/*.vcxproj.user
-Debug/
-Release/
