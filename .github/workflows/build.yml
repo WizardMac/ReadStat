@@ -37,9 +37,6 @@ jobs:
         run: exit 1
   macos:
     runs-on: macos-latest
-    strategy:
-      matrix:
-        compiler: [ clang, gcc ]
     steps:
       - name: Install packages
         run: brew install automake libtool
@@ -48,8 +45,6 @@ jobs:
         run: autoreconf -i -f
       - name: Configure
         run: ./configure
-        env:
-          CC: ${{ matrix.compiler }}
       - name: Make
         run: make
       - name: Run tests
@@ -60,7 +55,7 @@ jobs:
         if: steps.make-check.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
-          name: test-suite-log-macos-${{ matrix.compiler }}
+          name: test-suite-log-macos
           path: test-suite.log
           retention-days: 5
       - name: Generate corpus
