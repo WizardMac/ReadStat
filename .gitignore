@@ -46,6 +46,7 @@ extract_metadata
 test_sav_date
 test_double_decimals
 test_json_metadata
+test_sav_format
 generate_corpus
 *.csv
 *.json

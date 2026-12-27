@@ -123,6 +123,12 @@ void produce_missingness_sav(void *csv_metadata, const char* column) {
     }
 }
 
+static void set_number_format_sav(readstat_variable_t *var, int decimals) {
+    /* SPSS needs the width to exceed the number of decimals */
+    int width = decimals > 6 ? decimals + 2 : 8;
+    snprintf(var->format, sizeof(var->format), "F%d.%d", width, decimals);
+}
+
 void produce_column_header_sav(void *csv_metadata, const char *column, readstat_variable_t* var) {
     struct csv_metadata *c = (struct csv_metadata *)csv_metadata;
     extract_metadata_type_t coltype = column_type(c->json_md, column, c->output_format);
@@ -133,7 +139,7 @@ void produce_column_header_sav(void *csv_metadata, const char *column, readstat_
         case EXTRACT_METADATA_FORMAT_PERCENT:
         case EXTRACT_METADATA_FORMAT_CURRENCY:
             var->type = READSTAT_TYPE_DOUBLE;
-            snprintf(var->format, sizeof(var->format), "F8.%d", get_decimals(c->json_md, column));
+            set_number_format_sav(var, get_decimals(c->json_md, column));
         break;
         case EXTRACT_METADATA_FORMAT_DATE:
         case EXTRACT_METADATA_FORMAT_TIME:
@@ -143,7 +149,7 @@ void produce_column_header_sav(void *csv_metadata, const char *column, readstat_
         break;
         default:
             var->type = READSTAT_TYPE_DOUBLE;
-            snprintf(var->format, sizeof(var->format), "F8.%d", get_decimals(c->json_md, column));
+            set_number_format_sav(var, get_decimals(c->json_md, column));
         }
     } else if (coltype == EXTRACT_METADATA_TYPE_STRING) {
         var->type = READSTAT_TYPE_STRING;
