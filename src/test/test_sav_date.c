@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -83,6 +84,30 @@ int main(int argc, char *argv[]) {
     char *s = readstat_sav_date_string(1.0, buf2, sizeof(buf2)-1);
     if (s!=NULL) {
         fprintf(stderr, "expected parse failure!\n");
+        exit(EXIT_FAILURE);
+    }
+
+    /* The last date the four-digit year can hold, and the day after it */
+    s = readstat_sav_date_string(3074610.0*86400.0 - 24710400.0, buf2, sizeof(buf2)-1);
+    if (s==NULL || 0 != strcmp(s, "9999-12-31")) {
+        fprintf(stderr, "expected 9999-12-31, got %s\n", s ? s : "nothing");
+        exit(EXIT_FAILURE);
+    }
+    s = readstat_sav_date_string(3074611.0*86400.0 - 24710400.0, buf2, sizeof(buf2)-1);
+    if (s!=NULL) {
+        fprintf(stderr, "expected out of range failure, got %s\n", s);
+        exit(EXIT_FAILURE);
+    }
+    if (readstat_sav_date_string(1e308, buf2, sizeof(buf2)-1) != NULL) {
+        fprintf(stderr, "expected out of range failure!\n");
+        exit(EXIT_FAILURE);
+    }
+    if (readstat_sav_date_string(-1e308, buf2, sizeof(buf2)-1) != NULL) {
+        fprintf(stderr, "expected out of range failure!\n");
+        exit(EXIT_FAILURE);
+    }
+    if (readstat_sav_date_string(NAN, buf2, sizeof(buf2)-1) != NULL) {
+        fprintf(stderr, "expected out of range failure!\n");
         exit(EXIT_FAILURE);
     }
 

@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,24 +55,25 @@ char* readstat_dta_days_string(int days, char* dest, int size) {
     int daysPerMonth[] =     {31,28,31,30,31,30,31,31,30,31,30,31};
     int daysPerMonthLeap[] = {31,29,31,30,31,30,31,31,30,31,30,31};
     if (days < 0) {
+        /* Count down in a wider type: negating INT_MIN is undefined */
+        int64_t remaining = -(int64_t)days;
         yr = 1959;
         month = 11;
-        days = - days;
-        while (days > 0) {
+        while (remaining > 0) {
             int days_in_year = is_leap(yr) ? 366 : 365;
-            if (days > days_in_year) {
+            if (remaining > days_in_year) {
                 yr-=1;
-                days-=days_in_year;
+                remaining-=days_in_year;
                 continue;
             }
             int days_in_month = is_leap(yr) ? daysPerMonthLeap[month] : daysPerMonth[month];
-            if (days > days_in_month) {
+            if (remaining > days_in_month) {
                 month-=1;
-                days-=days_in_month;
+                remaining-=days_in_month;
                 continue;
             }
-            day = days_in_month-days + 1;
-            days = 0;
+            day = days_in_month-(int)remaining + 1;
+            remaining = 0;
         }
     } else {
         while (days > 0) {
