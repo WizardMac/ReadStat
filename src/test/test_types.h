@@ -50,6 +50,7 @@ typedef struct rt_column_s {
 typedef struct rt_test_file_s {
     readstat_error_t    write_error;
     long                test_formats;
+    int                 reject_lossy_numerics;
 
     char                label[128];
     char                table_name[32];
