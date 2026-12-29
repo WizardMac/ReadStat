@@ -133,17 +133,24 @@ readstat_error_t readstat_validate_metadata(readstat_writer_t *writer) {
     return READSTAT_OK;
 }
 
+static int readstat_writer_data_has_begun(readstat_writer_t *writer);
+
 static readstat_error_t readstat_begin_writing_data(readstat_writer_t *writer) {
     readstat_error_t retval = READSTAT_OK;
 
     size_t row_len = 0;
     int i;
 
+    /* begin_row again before the first end_row: the headers are already out */
+    if (readstat_writer_data_has_begun(writer))
+        return READSTAT_OK;
+
     retval = readstat_validate_metadata(writer);
     if (retval != READSTAT_OK)
         goto cleanup;
 
-    for (i=0; i<writer->variables_count; i++) {
+    /* a catalog (sas7bcat) has no rows, so it has no variable_width callback */
+    for (i=0; writer->callbacks.variable_width && i<writer->variables_count; i++) {
         readstat_variable_t *variable = readstat_get_variable(writer, i);
         variable->storage_width = writer->callbacks.variable_width(variable->type, variable->user_width);
         variable->offset = row_len;
@@ -161,6 +168,10 @@ static readstat_error_t readstat_begin_writing_data(readstat_writer_t *writer) {
     if (writer->row == NULL) { retval = READSTAT_ERROR_MALLOC; goto cleanup; }
     if (writer->callbacks.begin_data) {
         retval = writer->callbacks.begin_data(writer);
+        if (retval != READSTAT_OK) {
+            free(writer->row);
+            writer->row = NULL;
+        }
     }
 
 cleanup:
@@ -562,7 +573,7 @@ readstat_error_t readstat_writer_set_table_name(readstat_writer_t *writer, const
 }
 
 readstat_error_t readstat_writer_set_fweight_variable(readstat_writer_t *writer, const readstat_variable_t *variable) {
-    if (readstat_variable_get_type_class(variable) == READSTAT_TYPE_CLASS_STRING)
+    if (variable && readstat_variable_get_type_class(variable) == READSTAT_TYPE_CLASS_STRING)
         return READSTAT_ERROR_BAD_FREQUENCY_WEIGHT;
 
     writer->fweight_variable = variable;
@@ -703,6 +714,9 @@ readstat_error_t readstat_insert_missing_value(readstat_writer_t *writer, const 
 readstat_error_t readstat_insert_tagged_missing_value(readstat_writer_t *writer, const readstat_variable_t *variable, char tag) {
     if (!writer->initialized || writer->row == NULL)
         return READSTAT_ERROR_WRITER_NOT_INITIALIZED;
+    /* tags are numeric bytes: the cell of a string column has another layout */
+    if (readstat_variable_get_type_class(variable) == READSTAT_TYPE_CLASS_STRING)
+        return READSTAT_ERROR_VALUE_TYPE_MISMATCH;
     if (!writer->callbacks.write_missing_tagged) {
         /* Write out a missing number but return an error */
         writer->callbacks.write_missing_number(&writer->row[variable->offset], variable);
@@ -713,7 +727,7 @@ readstat_error_t readstat_insert_tagged_missing_value(readstat_writer_t *writer,
 }
 
 readstat_error_t readstat_end_row(readstat_writer_t *writer) {
-    if (!writer->initialized)
+    if (!writer->initialized || writer->row == NULL)
         return READSTAT_ERROR_WRITER_NOT_INITIALIZED;
 
     /* The header already declares row_count rows, and the module context may

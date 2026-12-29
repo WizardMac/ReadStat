@@ -458,7 +458,9 @@ cleanup:
 
 static readstat_error_t validate_variable_name(const char *name) {
     size_t len = strlen(name);
-    if (len < 1 || len > 8)
+    if (len == 0)
+        return READSTAT_ERROR_NAME_IS_ZERO_LENGTH;
+    if (len > 8)
         return READSTAT_ERROR_NAME_IS_TOO_LONG;
     int i;
     for (i=0; name[i]; i++) {
@@ -816,6 +818,11 @@ cleanup:
     return error;
 }
 
+/* for a writer which is freed before readstat_end_writing */
+static void por_module_ctx_free(void *module_ctx) {
+    por_write_ctx_free(module_ctx);
+}
+
 static size_t por_variable_width(readstat_type_t type, size_t user_width) {
     if (type == READSTAT_TYPE_STRING) {
         /* Length prefix plus the value, which is held as UTF-8 until the row
@@ -831,7 +838,7 @@ static readstat_error_t por_variable_ok(const readstat_variable_t *variable) {
     if (variable->type == READSTAT_TYPE_STRING && variable->user_width > POR_MAX_STRING_WIDTH)
         return READSTAT_ERROR_STRING_VALUE_IS_TOO_LONG;
 
-    return validate_variable_name(readstat_variable_get_name(variable));
+    return validate_variable_name(variable->name);
 }
 
 static readstat_error_t por_write_double_value(void *row, const readstat_variable_t *var, double value) {
@@ -867,7 +874,8 @@ static readstat_error_t por_write_missing_string(void *row, const readstat_varia
 }
 
 static readstat_error_t por_write_string_value(void *row, const readstat_variable_t *var, const char *string) {
-    size_t len = strlen(string);
+    /* NULL is a blank string, as in the other writers */
+    size_t len = string ? strlen(string) : 0;
     ssize_t char_count = 0;
     ssize_t prefix_len = 0;
     if (len == 0) {
@@ -923,6 +931,7 @@ readstat_error_t readstat_begin_writing_por(readstat_writer_t *writer, void *use
     writer->callbacks.metadata_ok = &por_metadata_ok;
     writer->callbacks.variable_width = &por_variable_width;
     writer->callbacks.variable_ok = &por_variable_ok;
+    writer->callbacks.module_ctx_free = &por_module_ctx_free;
     writer->callbacks.write_int8 = &por_write_int8_value;
     writer->callbacks.write_int16 = &por_write_int16_value;
     writer->callbacks.write_int32 = &por_write_int32_value;

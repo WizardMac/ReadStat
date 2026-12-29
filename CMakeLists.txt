@@ -201,6 +201,9 @@ if(BUILD_TESTING)
         src/bin/util/readstat_sav_date.c
         src/test/test_sav_date.c)
 
+    readstat_add_test(test_writer_checks LINK_LIBREADSTAT SOURCES
+        src/test/test_writer_checks.c)
+
     readstat_add_test(test_double_decimals SOURCES
         src/bin/write/double_decimals.c
         src/test/test_double_decimals.c)
