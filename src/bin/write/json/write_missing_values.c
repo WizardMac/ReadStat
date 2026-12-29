@@ -7,6 +7,7 @@
 #include "../../../readstat.h"
 #include "../../util/readstat_sav_date.h"
 #include "../../util/readstat_dta_days.h"
+#include "../../util/quote_and_escape.h"
 
 #include "../../extract_metadata.h"
 #include "write_missing_values.h"
@@ -30,7 +31,9 @@ static void handle_missing_discrete(struct context *ctx, readstat_variable_t *va
             const char *lo = readstat_string_value(lo_val);
             const char *hi = readstat_string_value(hi_val);
             if (strcmp(lo, hi) == 0) {
-                fprintf(ctx->fp, "\"%s\"", lo);
+                char *quoted_lo = quote_and_escape(lo);
+                fprintf(ctx->fp, "%s", quoted_lo);
+                free(quoted_lo);
             } else {
                 fprintf(stderr, "%s:%d column %s unsupported string range lo '%s' hi '%s'\n", __FILE__, __LINE__, variable->name, lo, hi);
                 exit(EXIT_FAILURE);
@@ -114,11 +117,15 @@ static void handle_missing_range(struct context *ctx, readstat_variable_t *varia
         if (lo_type == READSTAT_TYPE_STRING) {
             const char *lo = readstat_string_value(lo_val);
             const char *hi = readstat_string_value(hi_val);
+            char *quoted_lo = quote_and_escape(lo);
             if (strcmp(lo, hi) == 0) {
-                fprintf(ctx->fp, "\"discrete-value\": \"%s\"", lo);
+                fprintf(ctx->fp, "\"discrete-value\": %s", quoted_lo);
             } else {
-                fprintf(ctx->fp, "\"low\": \"%s\", \"high\": \"%s\"", lo, hi);
+                char *quoted_hi = quote_and_escape(hi);
+                fprintf(ctx->fp, "\"low\": %s, \"high\": %s", quoted_lo, quoted_hi);
+                free(quoted_hi);
             }
+            free(quoted_lo);
         } else if (lo_type == READSTAT_TYPE_INT8) {
             char lo = readstat_int8_value(lo_val);
             char hi = readstat_int8_value(hi_val);
