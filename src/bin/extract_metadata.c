@@ -265,10 +265,12 @@ static int handle_variable_sav(int index, readstat_variable_t *variable, const c
         fprintf(ctx->fp, ",\n");
     }
 
-    fprintf(ctx->fp, "{\"type\": \"%s\", \"name\": \"%s\"",
+    char *quoted_name = quote_and_escape(variable->name);
+    fprintf(ctx->fp, "{\"type\": \"%s\", \"name\": %s",
         extract_metadata_type_str(type),
-        variable->name
+        quoted_name
     );
+    free(quoted_name);
     if (type == EXTRACT_METADATA_TYPE_NUMERIC) {
         fprintf(ctx->fp, ", \"format\": \"%s\"", extract_metadata_format_str(format));
         if (pattern && pattern[0]) {
@@ -333,10 +335,12 @@ static int handle_variable_dta(int index, readstat_variable_t *variable, const c
         fprintf(ctx->fp, ",\n");
     }
 
-    fprintf(ctx->fp, "{\"type\": \"%s\", \"name\": \"%s\"",
+    char *quoted_name = quote_and_escape(variable->name);
+    fprintf(ctx->fp, "{\"type\": \"%s\", \"name\": %s",
         extract_metadata_type_str(type),
-        variable->name
+        quoted_name
     );
+    free(quoted_name);
     if (type == EXTRACT_METADATA_TYPE_NUMERIC) {
         fprintf(ctx->fp, ", \"format\": \"%s\"", extract_metadata_format_str(format));
         if (pattern && pattern[0]) {
