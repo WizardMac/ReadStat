@@ -1196,6 +1196,47 @@ cleanup:
     return retval;
 }
 
+/* Index variables by long name so that the long-string records below do
+ * not rescan every variable for each entry they contain. A crafted file
+ * with N variables and N such entries otherwise costs O(N^2) string
+ * comparisons. Returns NULL on allocation failure; callers then fall
+ * back to the linear scan. */
+static ck_hash_table_t *sav_longname_index(sav_ctx_t *ctx) {
+    ck_hash_table_t *index = ck_hash_table_init(ctx->var_index > 0 ? ctx->var_index : 1, 16);
+    if (index == NULL)
+        return NULL;
+    /* Insert in reverse order: ck_str_hash_insert overwrites duplicate
+     * keys, and the linear scan this replaces returns the first match. */
+    int *heads = readstat_malloc((ctx->var_index > 0 ? ctx->var_index : 1) * sizeof(int));
+    if (heads == NULL) {
+        ck_hash_table_free(index);
+        return NULL;
+    }
+    int n_heads = 0;
+    for (int i = 0; i < ctx->var_index;) {
+        heads[n_heads++] = i;
+        i += ctx->varinfo[i]->n_segments;
+    }
+    for (int i = n_heads - 1; i >= 0; i--) {
+        spss_varinfo_t *info = ctx->varinfo[heads[i]];
+        if (info->longname[0] != '\0')
+            ck_str_hash_insert(info->longname, info, index);
+    }
+    free(heads);
+    return index;
+}
+
+static spss_varinfo_t *sav_lookup_longname(ck_hash_table_t *index, sav_ctx_t *ctx, const char *name) {
+    if (index != NULL && name[0] != '\0')
+        return (spss_varinfo_t *)ck_str_hash_lookup(name, index);
+    for (int i = 0; i < ctx->var_index;) {
+        if (strcmp(name, ctx->varinfo[i]->longname) == 0)
+            return ctx->varinfo[i];
+        i += ctx->varinfo[i]->n_segments;
+    }
+    return NULL;
+}
+
 static readstat_error_t sav_parse_long_string_value_labels_record(const void *data, size_t size, size_t count, sav_ctx_t *ctx) {
     if (!ctx->handle.value_label)
         return READSTAT_OK;
@@ -1211,6 +1252,7 @@ static readstat_error_t sav_parse_long_string_value_labels_record(const void *da
     char label_name_buf[256];
     char *value_buffer = NULL;
     char *label_buffer = NULL;
+    ck_hash_table_t *longname_index = sav_longname_index(ctx);
     
     while (data_ptr < data_end) {
         memset(label_name_buf, '\0', sizeof(label_name_buf));
@@ -1220,15 +1262,11 @@ static readstat_error_t sav_parse_long_string_value_labels_record(const void *da
         if (retval != READSTAT_OK)
             goto cleanup;
 
-        for (i=0; i<ctx->var_index;) {
-            spss_varinfo_t *info = ctx->varinfo[i];
-            if (strcmp(var_name_buf, info->longname) == 0) {
-                info->labels_index = ctx->value_labels_count++;
-                snprintf(label_name_buf, sizeof(label_name_buf),
-                        SAV_LABEL_NAME_PREFIX "%d", info->labels_index);
-                break;
-            }
-            i += info->n_segments;
+        spss_varinfo_t *info = sav_lookup_longname(longname_index, ctx, var_name_buf);
+        if (info != NULL) {
+            info->labels_index = ctx->value_labels_count++;
+            snprintf(label_name_buf, sizeof(label_name_buf),
+                    SAV_LABEL_NAME_PREFIX "%d", info->labels_index);
         }
 
         if (label_name_buf[0] == '\0') {
@@ -1328,6 +1366,8 @@ static readstat_error_t sav_parse_long_string_value_labels_record(const void *da
     }
 
 cleanup:
+    if (longname_index)
+        ck_hash_table_free(longname_index);
     if (value_buffer)
         free(value_buffer);
     if (label_buffer)
@@ -1340,10 +1380,11 @@ static readstat_error_t sav_parse_long_string_missing_values_record(const void *
         return READSTAT_ERROR_PARSE;
 
     readstat_error_t retval = READSTAT_OK;
-    uint32_t i = 0, j = 0;
+    uint32_t j = 0;
     const char *data_ptr = data;
     const char *data_end = data_ptr + count;
     char var_name_buf[256+1];
+    ck_hash_table_t *longname_index = sav_longname_index(ctx);
 
     while (data_ptr < data_end) {
         retval = sav_read_pascal_string(var_name_buf, sizeof(var_name_buf),
@@ -1362,14 +1403,7 @@ static readstat_error_t sav_parse_long_string_missing_values_record(const void *
             goto cleanup;
         }
 
-        spss_varinfo_t *info = NULL;
-        for (i=0; i<ctx->var_index;) {
-            if (strcmp(var_name_buf, ctx->varinfo[i]->longname) == 0) {
-                info = ctx->varinfo[i];
-                break;
-            }
-            i += ctx->varinfo[i]->n_segments;
-        }
+        spss_varinfo_t *info = sav_lookup_longname(longname_index, ctx, var_name_buf);
         if (info == NULL || info->type != READSTAT_TYPE_STRING) {
             sav_report_error(ctx, "Ignoring long string missing values for unknown or numeric variable");
             info = NULL;
@@ -1425,6 +1459,8 @@ static readstat_error_t sav_parse_long_string_missing_values_record(const void *
     }
 
 cleanup:
+    if (longname_index)
+        ck_hash_table_free(longname_index);
     return retval;
 }
 
