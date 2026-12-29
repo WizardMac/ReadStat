@@ -187,7 +187,8 @@ if(BUILD_TESTING)
         src/test/test_readstat.c
         src/test/test_sas.c
         src/test/test_sav.c
-        src/test/test_write.c)
+        src/test/test_write.c
+        src/test/test_write_errors.c)
     # test_buffer.c finds resources/ through this, also when the test is
     # started outside of CTest
     target_compile_definitions(test_readstat PRIVATE DEBUG=1

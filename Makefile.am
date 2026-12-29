@@ -238,7 +238,8 @@ test_readstat_SOURCES = \
 	src/test/test_readstat.c \
 	src/test/test_sas.c \
 	src/test/test_sav.c \
-	src/test/test_write.c
+	src/test/test_write.c \
+	src/test/test_write_errors.c
 
 test_readstat_LDADD = libreadstat.la
 test_readstat_CFLAGS = -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99 -DDEBUG=1

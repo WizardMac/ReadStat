@@ -313,6 +313,9 @@ static int handle_value(int obs_index, readstat_variable_t *old_variable, readst
 
         if (obs_index == mod_ctx->row_count - 1) {
             error = readstat_end_writing(writer);
+            /* finish_file cannot report a failure of fclose, so flush here */
+            if (error == READSTAT_OK && fflush(mod_ctx->out_file) != 0)
+                error = READSTAT_ERROR_WRITE;
             if (error != READSTAT_OK) {
                 fprintf(stderr, "Error ending file: %s\n", readstat_error_message(error));
                 goto cleanup;
