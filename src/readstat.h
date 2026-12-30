@@ -533,6 +533,7 @@ typedef struct readstat_writer_s {
     void                       *user_ctx;
 
     int                         initialized;
+    int                         write_failed; // the output is incomplete
 } readstat_writer_t;
 
 /* Writer API */

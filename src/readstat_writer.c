@@ -210,8 +210,14 @@ readstat_error_t readstat_set_data_writer(readstat_writer_t *writer, readstat_da
 }
 
 readstat_error_t readstat_write_bytes(readstat_writer_t *writer, const void *bytes, size_t len) {
-    size_t bytes_written = writer->data_writer(bytes, len, writer->user_ctx);
-    if (bytes_written < len) {
+    /* nothing may follow a gap in the output */
+    if (writer->write_failed)
+        return READSTAT_ERROR_WRITE;
+
+    ssize_t bytes_written = writer->data_writer(bytes, len, writer->user_ctx);
+    /* test the sign first: compared with a size_t, -1 is larger than len */
+    if (bytes_written < 0 || (size_t)bytes_written < len) {
+        writer->write_failed = 1;
         return READSTAT_ERROR_WRITE;
     }
     writer->bytes_written += bytes_written;
@@ -605,6 +611,9 @@ readstat_error_t readstat_begin_row(readstat_writer_t *writer) {
     if (!writer->initialized)
         return READSTAT_ERROR_WRITER_NOT_INITIALIZED;
 
+    if (writer->write_failed)
+        return READSTAT_ERROR_WRITE;
+
     if (writer->current_row == 0)
         retval = readstat_begin_writing_data(writer);
 
@@ -721,6 +730,9 @@ readstat_error_t readstat_end_row(readstat_writer_t *writer) {
     if (writer->current_row >= writer->row_count)
         return READSTAT_ERROR_ROW_COUNT_MISMATCH;
 
+    if (writer->write_failed)
+        return READSTAT_ERROR_WRITE;
+
     readstat_error_t error = writer->callbacks.write_row(writer, writer->row, writer->row_len);
     if (error == READSTAT_OK)
         writer->current_row++;
@@ -732,7 +744,7 @@ readstat_error_t readstat_end_writing(readstat_writer_t *writer) {
         return READSTAT_ERROR_WRITER_NOT_INITIALIZED;
 
     if (writer->current_row != writer->row_count)
-        return READSTAT_ERROR_ROW_COUNT_MISMATCH;
+        return writer->write_failed ? READSTAT_ERROR_WRITE : READSTAT_ERROR_ROW_COUNT_MISMATCH;
 
     if (writer->row_count == 0) {
         readstat_error_t retval = readstat_begin_writing_data(writer);
@@ -750,8 +762,10 @@ readstat_error_t readstat_end_writing(readstat_writer_t *writer) {
         }
     }
 
-    if (!writer->callbacks.end_data)
-        return READSTAT_OK;
+    readstat_error_t error = READSTAT_OK;
+    if (writer->callbacks.end_data)
+        error = writer->callbacks.end_data(writer);
 
-    return writer->callbacks.end_data(writer);
+    /* reports a failed write even if the code which made it did not */
+    return writer->write_failed ? READSTAT_ERROR_WRITE : error;
 }

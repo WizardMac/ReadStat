@@ -22,6 +22,7 @@
 #include "test_read.h"
 #include "test_sas.h"
 #include "test_write.h"
+#include "test_write_errors.h"
 #include "test_list.h"
 
 static rt_test_args_t _test_args[] = {
@@ -396,6 +397,9 @@ cleanup:
         return 1;
 
     if (test_txt_schema_bounds() != 0)
+        return 1;
+
+    if (run_write_error_tests() != 0)
         return 1;
 
     if (test_txt_delimited_last_line() != 0)
