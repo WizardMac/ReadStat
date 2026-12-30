@@ -146,5 +146,8 @@ const char *readstat_error_message(readstat_error_t error_code) {
     if (error_code == READSTAT_ERROR_TOO_MANY_ROWS)
         return "Too many rows for the file format";
 
+    if (error_code == READSTAT_ERROR_UNSUPPORTED_SAS_CPORT)
+        return "The file is a SAS CPORT file, which is not supported (convert it to SAS XPORT format)";
+
     return "Unknown error";
 }

@@ -15,6 +15,10 @@
 
 #define LINE_LEN        80
 
+/* SAS CPORT files are sometimes given an .xpt extension, but they are a
+ * different (undocumented) format. Compressed ones begin with this banner. */
+#define CPORT_SIGNATURE "**COMPRESSED** **COMPRESSED** "
+
 typedef struct xport_ctx_s {
     readstat_callbacks_t handle;
     size_t         file_size;
@@ -195,9 +199,36 @@ cleanup:
     return retval;
 }
 
+static readstat_error_t xport_check_cport_signature(xport_ctx_t *ctx) {
+    char line[LINE_LEN+1];
+    readstat_io_t *io = ctx->io;
+    readstat_error_t retval = READSTAT_OK;
+
+    retval = xport_read_record(ctx, line);
+    if (retval != READSTAT_OK)
+        goto cleanup;
+
+    if (strncmp(line, CPORT_SIGNATURE, sizeof(CPORT_SIGNATURE)-1) == 0) {
+        retval = READSTAT_ERROR_UNSUPPORTED_SAS_CPORT;
+        goto cleanup;
+    }
+
+    if (io->seek(0, READSTAT_SEEK_SET, io->io_ctx) == -1) {
+        retval = READSTAT_ERROR_SEEK;
+        goto cleanup;
+    }
+
+cleanup:
+    return retval;
+}
+
 static readstat_error_t xport_read_library_record(xport_ctx_t *ctx) {
     xport_header_record_t xrecord;
-    readstat_error_t retval = xport_read_header_record(ctx, &xrecord);
+    readstat_error_t retval = xport_check_cport_signature(ctx);
+    if (retval != READSTAT_OK)
+        goto cleanup;
+
+    retval = xport_read_header_record(ctx, &xrecord);
     if (retval != READSTAT_OK)
         goto cleanup;
 
