@@ -225,9 +225,15 @@ static readstat_error_t xport_read_timestamp_record(xport_ctx_t *ctx) {
     if (retval != READSTAT_OK)
         goto cleanup;
 
-    sscanf(line,
+    /* ddMMMyy:hh:mm:ss. %3s fills month only once the leading %02d has
+     * converted, so a record beginning with anything else would leave it
+     * uninitialized for the strcmp below. Leave the timestamp unknown. */
+    int matches = sscanf(line,
             "%02d%3s%02d:%02d:%02d:%02d",
             &ts.tm_mday, month, &ts.tm_year, &ts.tm_hour, &ts.tm_min, &ts.tm_sec);
+
+    if (matches < 2)
+        goto cleanup;
 
     for (i=0; i<sizeof(_xport_months)/sizeof(_xport_months[0]); i++) {
         if (strcmp(month, _xport_months[i]) == 0) {
