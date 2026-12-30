@@ -2,6 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* 9999-12-31 counted in days from 1582-01-01: the last date the %04d year
+ * below can print, and the point past which the year loop stops converging */
+#define SAV_MAX_DAYS 3074610
+
 static inline int is_leap(int year) {
     return ((year % 4 == 0 && year % 100 != 0) || year % 400 ==0);
 }
@@ -53,6 +57,10 @@ char* readstat_sav_date_string(double seconds, char* dest, int size) {
     double secs = seconds;
     secs += 24710400.0;
     double days = secs / 86400.0;
+    if (!(days >= 0.0 && days <= SAV_MAX_DAYS)) {
+        fprintf(stderr, "%s:%d date out of range. seconds was %lf\n", __FILE__, __LINE__, seconds);
+        return NULL;
+    }
     double err = days - (long long)days;
     if (err != 0.0) {
         fprintf(stderr, "%s:%d time not supported. seconds was %lf, err was %lf\n", __FILE__, __LINE__, seconds, err);

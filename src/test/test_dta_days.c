@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,6 +68,14 @@ void test_dta_dates(void) {
         readstat_dta_num_days(b, &dest);
         if (dest != b) {
             fprintf(stderr, "Expected failure!\n");
+            exit(EXIT_FAILURE);
+        }
+    }
+    {
+        char b[1024];
+        readstat_dta_days_string(INT_MIN, b, sizeof(b)-1);
+        if (0 != strcmp(b, "-5877651-06-22")) {
+            fprintf(stderr, "Expected -5877651-06-22, got %s\n", b);
             exit(EXIT_FAILURE);
         }
     }
