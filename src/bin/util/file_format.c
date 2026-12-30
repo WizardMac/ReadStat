@@ -43,6 +43,10 @@ rs_format_e readstat_format(const char *filename) {
     if (strncasecmp(filename + len - 4, ".xpt", 4) == 0)
         return RS_FORMAT_XPORT;
 
+    /* SAS CPORT files are read through the XPORT reader */
+    if (strncasecmp(filename + len - 4, ".cpt", 4) == 0)
+        return RS_FORMAT_XPORT;
+
     if (len < sizeof(".json")-1)
         return RS_FORMAT_UNKNOWN;
     
@@ -51,6 +55,12 @@ rs_format_e readstat_format(const char *filename) {
 
     if (strncasecmp(filename + len - 5, ".zsav", 5) == 0)
         return RS_FORMAT_ZSAV;
+
+    if (len < sizeof(".cport")-1)
+        return RS_FORMAT_UNKNOWN;
+
+    if (strncasecmp(filename + len - 6, ".cport", 6) == 0)
+        return RS_FORMAT_XPORT;
 
     if (len < sizeof(".sas7bdat")-1)
         return RS_FORMAT_UNKNOWN;

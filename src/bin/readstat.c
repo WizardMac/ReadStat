@@ -159,15 +159,18 @@ static void print_version(void) {
 }
 
 #if HAVE_ZLIB
-#define INPUT_FORMATS "dta|por|sav|sas7bdat|xpt|zsav"
+#define READ_WRITE_FORMATS "dta|por|sav|sas7bdat|xpt|zsav"
 #else
-#define INPUT_FORMATS "dta|por|sav|sas7bdat|xpt"
+#define READ_WRITE_FORMATS "dta|por|sav|sas7bdat|xpt"
 #endif
 
+/* SAS CPORT files can be read, but not written */
+#define INPUT_FORMATS READ_WRITE_FORMATS "|cpt|cport"
+
 #if HAVE_XLSXWRITER
-#define OUTPUT_FORMATS INPUT_FORMATS "|csv|xlsx"
+#define OUTPUT_FORMATS READ_WRITE_FORMATS "|csv|xlsx"
 #else
-#define OUTPUT_FORMATS INPUT_FORMATS "|csv"
+#define OUTPUT_FORMATS READ_WRITE_FORMATS "|csv"
 #endif
 
 static void print_usage(const char *cmd) {
