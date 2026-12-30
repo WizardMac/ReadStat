@@ -73,6 +73,7 @@ typedef struct rt_test_file_s {
     /* SAV only: after writing, overwrite the header's case count with -1
      * (unknown) so the reader must find the rows by itself */
     int                 unknown_row_count;
+    int                 append_xport_member;
 
     char                resource_name[80];
 } rt_test_file_t;

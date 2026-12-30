@@ -83,6 +83,40 @@ static rt_test_group_t _test_groups[] = {
     },
 
     {
+        .label = "XPORT multiple members",
+        .tests = {
+            {
+                .label = "First member ends in a partial record",
+                .test_formats = RT_FORMAT_XPORT,
+                .append_xport_member = 1,
+                .rows = 3,
+                .columns = {{
+                    .name = "TEXT", .type = READSTAT_TYPE_STRING, .user_width = 9,
+                    .values = {
+                        { .type = READSTAT_TYPE_STRING, .v = { .string_value = "a" } },
+                        { .type = READSTAT_TYPE_STRING, .v = { .string_value = "" } },
+                        { .type = READSTAT_TYPE_STRING, .v = { .string_value = "b" } }
+                    }
+                }}
+            },
+            {
+                .label = "Header text in a character variable",
+                .test_formats = RT_FORMAT_XPORT_5,
+                .append_xport_member = 1,
+                .rows = 3,
+                .columns = {{
+                    .name = "TEXT", .type = READSTAT_TYPE_STRING, .user_width = 80,
+                    .values = {
+                        { .type = READSTAT_TYPE_STRING, .v = { .string_value =
+                            "HEADER RECORD*******MEMBER  HEADER RECORD!!!!!!!000000000000000001600000000140" } },
+                        { .type = READSTAT_TYPE_STRING, .v = { .string_value = "another observation" } },
+                        { .type = READSTAT_TYPE_STRING, .v = { .string_value = "" } }
+                    }
+                }}
+            }
+        }
+    },
+    {
         .label = "SAV unknown row count",
         .tests = {
             {
