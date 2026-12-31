@@ -227,7 +227,8 @@ check_PROGRAMS = \
 	test_dta_days \
 	test_sav_date \
 	test_double_decimals \
-	test_json_metadata
+	test_json_metadata \
+	test_json_missing_values
 
 test_readstat_SOURCES = \
 	src/test/test_buffer.c \
@@ -270,8 +271,19 @@ test_json_metadata_SOURCES = \
 
 test_json_metadata_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99
 
+test_json_missing_values_SOURCES = \
+	src/bin/util/quote_and_escape.c \
+	src/bin/util/readstat_dta_days.c \
+	src/bin/util/readstat_sav_date.c \
+	src/bin/write/json/write_missing_values.c \
+	src/test/test_json_missing_values.c
 
-TESTS = test_readstat test_dta_days test_sav_date test_double_decimals test_json_metadata
+test_json_missing_values_LDADD = libreadstat.la
+test_json_missing_values_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99
+
+
+TESTS = test_readstat test_dta_days test_sav_date test_double_decimals test_json_metadata \
+	test_json_missing_values
 
 EXTRA_PROGRAMS = \
     generate_corpus
