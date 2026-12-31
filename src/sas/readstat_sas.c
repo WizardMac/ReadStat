@@ -593,7 +593,9 @@ readstat_error_t sas_validate_name(const char *name, size_t max_len) {
 }
 
 readstat_error_t sas_validate_variable(const readstat_variable_t *variable) {
-    return sas_validate_name(readstat_variable_get_name(variable), 32);
+    /* variable->name, not readstat_variable_get_name(), which returns NULL
+     * for an empty name */
+    return sas_validate_name(variable->name, 32);
 }
 
 readstat_error_t sas_validate_tag(char tag) {
@@ -621,7 +623,7 @@ readstat_error_t sas_validate_unique_names(readstat_writer_t *writer) {
         goto cleanup;
     }
     for (i=0; i<writer->variables_count; i++) {
-        names[i] = readstat_variable_get_name(readstat_get_variable(writer, i));
+        names[i] = readstat_get_variable(writer, i)->name;
     }
     qsort(names, writer->variables_count, sizeof(const char *), &sas_compare_names);
     for (i=1; i<writer->variables_count; i++) {

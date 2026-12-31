@@ -566,7 +566,7 @@ static readstat_error_t xport_metadata_ok(void *writer_ctx) {
 }
 
 static readstat_error_t xport_v5_validate_variable(const readstat_variable_t *variable) {
-    return sas_validate_name(readstat_variable_get_name(variable), 8);
+    return sas_validate_name(variable->name, 8);
 }
 
 readstat_error_t readstat_begin_writing_xport(readstat_writer_t *writer, void *user_ctx, long row_count) {

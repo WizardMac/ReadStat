@@ -313,7 +313,6 @@ static readstat_error_t parse_binary_file(const char *input_filename,
     // Pass 1 - Collect fweight and value labels
     readstat_set_error_handler(pass1_parser, &handle_error);
     readstat_set_value_label_handler(pass1_parser, &handle_value_label);
-    readstat_set_fweight_handler(pass1_parser, &handle_fweight);
 
     if (catalog_filename) {
         error = parse_file(pass1_parser, catalog_filename, RS_FORMAT_SAS_CATALOG, rs_ctx);
@@ -330,6 +329,7 @@ static readstat_error_t parse_binary_file(const char *input_filename,
     readstat_set_metadata_handler(pass2_parser, &handle_metadata);
     readstat_set_note_handler(pass2_parser, &handle_note);
     readstat_set_variable_handler(pass2_parser, &handle_variable);
+    readstat_set_fweight_handler(pass2_parser, &handle_fweight);
     readstat_set_value_handler(pass2_parser, &handle_value);
 
     error = parse_file(pass2_parser, input_filename, input_format, rs_ctx);

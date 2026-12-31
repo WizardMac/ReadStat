@@ -228,7 +228,8 @@ check_PROGRAMS = \
 	test_sav_date \
 	test_double_decimals \
 	test_json_metadata \
-	test_json_missing_values
+	test_json_missing_values \
+	test_writer_checks
 
 test_readstat_SOURCES = \
 	src/test/test_buffer.c \
@@ -258,6 +259,12 @@ test_sav_date_SOURCES = \
 test_sav_date_LDADD = libreadstat.la
 test_sav_date_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99
 
+test_writer_checks_SOURCES = \
+	src/test/test_writer_checks.c
+
+test_writer_checks_LDADD = libreadstat.la
+test_writer_checks_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99
+
 test_double_decimals_SOURCES = \
 	src/bin/write/double_decimals.c \
 	src/test/test_double_decimals.c
@@ -283,7 +290,7 @@ test_json_missing_values_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-er
 
 
 TESTS = test_readstat test_dta_days test_sav_date test_double_decimals test_json_metadata \
-	test_json_missing_values
+	test_json_missing_values test_writer_checks
 
 EXTRA_PROGRAMS = \
     generate_corpus
@@ -319,7 +326,8 @@ EXTRA_PROGRAMS += \
 	fuzz_grammar_sav_date \
 	fuzz_grammar_sav_time \
 	fuzz_grammar_spss_format \
-	fuzz_grammar_xport_format
+	fuzz_grammar_xport_format \
+	fuzz_transcode
 
 # Force C++ linking for fuzz targets
 nodist_EXTRA_fuzz_compression_sas_rle_SOURCES = dummy.cxx
@@ -339,6 +347,17 @@ nodist_EXTRA_fuzz_grammar_sav_date_SOURCES = dummy.cxx
 nodist_EXTRA_fuzz_grammar_sav_time_SOURCES = dummy.cxx
 nodist_EXTRA_fuzz_grammar_spss_format_SOURCES = dummy.cxx
 nodist_EXTRA_fuzz_grammar_xport_format_SOURCES = dummy.cxx
+nodist_EXTRA_fuzz_transcode_SOURCES = dummy.cxx
+
+fuzz_transcode_SOURCES = \
+	src/bin/write/module_util.c \
+	src/fuzz/fuzz_format.c \
+	src/fuzz/fuzz_transcode.c \
+	src/test/test_buffer_io.c
+
+fuzz_transcode_LDADD = libreadstat.la @LIB_FUZZING_ENGINE@
+fuzz_transcode_LDFLAGS = -static
+fuzz_transcode_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99 @SANITIZERS@
 
 fuzz_grammar_dta_timestamp_SOURCES = \
 	src/fuzz/fuzz_grammar_dta_timestamp.c
