@@ -219,4 +219,11 @@ if(BUILD_TESTING)
         src/bin/write/mod_readstat.c
         src/bin/write/module_util.c
         src/test/test_sav_format.c)
+
+    readstat_add_test(test_json_missing_values LINK_LIBREADSTAT SOURCES
+        src/bin/util/quote_and_escape.c
+        src/bin/util/readstat_dta_days.c
+        src/bin/util/readstat_sav_date.c
+        src/bin/write/json/write_missing_values.c
+        src/test/test_json_missing_values.c)
 endif()

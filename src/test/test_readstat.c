@@ -83,6 +83,76 @@ static int test_txt_schema_bounds(void) {
     return 0;
 }
 
+typedef struct test_txt_values_s {
+    int rows;
+    char seen[256];
+} test_txt_values_t;
+
+static int test_txt_value(int obs_index, readstat_variable_t *variable,
+        readstat_value_t value, void *ctx) {
+    test_txt_values_t *values = (test_txt_values_t *)ctx;
+    const char *string = readstat_string_value(value);
+    size_t used = strlen(values->seen);
+    snprintf(values->seen + used, sizeof(values->seen) - used, "[%s]", string ? string : "");
+    values->rows = obs_index + 1;
+    return READSTAT_HANDLER_OK;
+}
+
+/* The last line of a delimited file need not end with a newline */
+static int test_txt_delimited_last_line(void) {
+    static const struct {
+        const char *data;
+        int rows;
+        const char *seen;
+    } cases[] = {
+        { "ab,cd\nef,gh\n",     2, "[ab][cd][ef][gh]" },
+        { "ab,cd\nef,gh",       2, "[ab][cd][ef][gh]" },
+        { "ab,cd\r\nef,gh\r\n", 2, "[ab][cd][ef][gh]" },
+        { "ab,cd\r\nef,gh",     2, "[ab][cd][ef][gh]" },
+        { "ab,cd\nef,\n",       2, "[ab][cd][ef][]" },
+        { "ab,cd\nef,",         2, "[ab][cd][ef][]" },
+        { "ab,cd\n",            1, "[ab][cd]" },
+        { "ab,cd\nef\n",        2, "[ab][cd][ef]" }
+    };
+    size_t i;
+
+    for (i=0; i<sizeof(cases)/sizeof(cases[0]); i++) {
+        char data[64];
+        size_t len = strlen(cases[i].data);
+        memcpy(data, cases[i].data, len);
+        rt_buffer_t buffer = { .bytes = data, .size = len, .used = len };
+        rt_buffer_ctx_t buffer_ctx = { .buffer = &buffer };
+        readstat_schema_entry_t entries[2] = {
+            { .variable = { .type = READSTAT_TYPE_STRING } },
+            { .variable = { .type = READSTAT_TYPE_STRING } }
+        };
+        readstat_schema_t schema = { .rows_per_observation = 1, .field_delimiter = ',',
+            .entry_count = 2, .entries = entries };
+        test_txt_values_t values = { 0 };
+
+        readstat_parser_t *parser = readstat_parser_init();
+        readstat_set_open_handler(parser, rt_open_handler);
+        readstat_set_close_handler(parser, rt_close_handler);
+        readstat_set_seek_handler(parser, rt_seek_handler);
+        readstat_set_read_handler(parser, rt_read_handler);
+        readstat_set_update_handler(parser, rt_update_handler);
+        readstat_set_value_handler(parser, test_txt_value);
+        readstat_set_io_ctx(parser, &buffer_ctx);
+
+        readstat_error_t error = readstat_parse_txt(parser, NULL, &schema, &values);
+        readstat_parser_free(parser);
+
+        if (error != READSTAT_OK || values.rows != cases[i].rows ||
+                strcmp(values.seen, cases[i].seen) != 0) {
+            printf("Delimited text case %d: expected %d rows %s, got %d rows %s (%s)\n",
+                    (int)i, cases[i].rows, cases[i].seen, values.rows, values.seen,
+                    readstat_error_message(error));
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static ssize_t test_write_data(const void *bytes, size_t len, void *ctx) {
     rt_buffer_t *buffer = (rt_buffer_t *)ctx;
     buffer_grow(buffer, len);
@@ -326,6 +396,9 @@ cleanup:
         return 1;
 
     if (test_txt_schema_bounds() != 0)
+        return 1;
+
+    if (test_txt_delimited_last_line() != 0)
         return 1;
 
     if (test_write_row_after_end() != 0)

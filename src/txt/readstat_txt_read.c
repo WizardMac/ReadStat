@@ -78,21 +78,28 @@ static readstat_error_t txt_parse_delimited(readstat_parser_t *parser,
     readstat_error_t retval = READSTAT_OK;
     readstat_io_t *io = parser->io;
     int k=0;
+    int expect_field = 0; // the last field ended with a field delimiter
     
     while (1) {
         for (int j=0; j<schema->entry_count; j++) {
             readstat_schema_entry_t *entry = &schema->entries[j];
             int delimiter = (j == schema->entry_count-1) ? '\n' : schema->field_delimiter;
             ssize_t chars_read = txt_getdelim(&value_buffer, &value_buffer_len, delimiter, io);
-            if (chars_read == 0)
+            if (chars_read == 0 && !expect_field)
                 goto cleanup;
 
             if (chars_read == -1) {
                 retval = READSTAT_ERROR_READ;
                 goto cleanup;
             }
+            // The last line of the file may not end with a delimiter
+            char last_char = chars_read > 0 ? value_buffer[chars_read-1] : '\0';
+            int delimited = chars_read > 0 && last_char == delimiter;
+            expect_field = delimited && j < schema->entry_count-1;
+
             if (parser->handlers.value && !entry->skip) {
-                chars_read--; // delimiter
+                if (delimited || last_char == '\n')
+                    chars_read--; // delimiter, or the end of a short last line
                 if (chars_read > 0 && value_buffer[chars_read-1] == '\r') {
                     chars_read--; // CRLF
                 }
