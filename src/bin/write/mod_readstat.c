@@ -193,6 +193,15 @@ static int handle_value_label(const char *val_labels, readstat_value_t value,
     return READSTAT_HANDLER_OK;
 }
 
+/* F formats mean the same in SPSS and SAS, so they can go into a SAV file
+ * whichever format the input has. The limits are those of SPSS. */
+static int is_spss_number_format(const char *format) {
+    int width, decimals, len = 0;
+    return (format && sscanf(format, "F%2d.%2d%n", &width, &decimals, &len) == 2 &&
+            format[len] == '\0' && width <= 40 &&
+            decimals >= 0 && decimals <= 16 && decimals < width);
+}
+
 static int handle_variable(int index, readstat_variable_t *variable,
                            const char *val_labels, void *ctx) {
     mod_readstat_ctx_t *mod_ctx = (mod_readstat_ctx_t *)ctx;
@@ -219,6 +228,9 @@ static int handle_variable(int index, readstat_variable_t *variable,
         } else if (mod_ctx->is_dta) {
             readstat_variable_set_format(new_variable, format);
         }
+    }
+    if ((mod_ctx->is_sav || mod_ctx->is_zsav) && is_spss_number_format(format)) {
+        readstat_variable_set_format(new_variable, format);
     }
 
     int i;

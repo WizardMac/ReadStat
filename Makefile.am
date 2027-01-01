@@ -228,6 +228,7 @@ check_PROGRAMS = \
 	test_sav_date \
 	test_double_decimals \
 	test_json_metadata \
+	test_sav_format \
 	test_json_missing_values
 
 test_readstat_SOURCES = \
@@ -271,6 +272,19 @@ test_json_metadata_SOURCES = \
 
 test_json_metadata_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99
 
+test_sav_format_SOURCES = \
+	src/bin/read_csv/jsmn.c \
+	src/bin/read_csv/json_metadata.c \
+	src/bin/read_csv/mod_sav.c \
+	src/bin/read_csv/value.c \
+	src/bin/util/readstat_sav_date.c \
+	src/bin/write/mod_readstat.c \
+	src/bin/write/module_util.c \
+	src/test/test_sav_format.c
+
+test_sav_format_LDADD = libreadstat.la
+test_sav_format_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-errors -std=c99
+
 test_json_missing_values_SOURCES = \
 	src/bin/util/quote_and_escape.c \
 	src/bin/util/readstat_dta_days.c \
@@ -283,7 +297,7 @@ test_json_missing_values_CFLAGS = -g -Wall @EXTRA_WARNINGS@ -Werror -pedantic-er
 
 
 TESTS = test_readstat test_dta_days test_sav_date test_double_decimals test_json_metadata \
-	test_json_missing_values
+	test_sav_format test_json_missing_values
 
 EXTRA_PROGRAMS = \
     generate_corpus
