@@ -369,8 +369,12 @@ readstat_error_t read_file(rt_parse_ctx_t *parse_ctx, long format) {
     push_error_if_doubles_differ(parse_ctx, parse_ctx->file->columns_count,
             parse_ctx->variables_count, "Column count");
 
-    push_error_if_doubles_differ(parse_ctx, expected_row_count(parse_ctx),
-            parse_ctx->obs_index + 1, "Row count");
+    /* obs_index is only set by handle_value, which is never called without
+     * variables; the row count is then checked in handle_metadata only */
+    if (parse_ctx->file->columns_count > 0) {
+        push_error_if_doubles_differ(parse_ctx, expected_row_count(parse_ctx),
+                parse_ctx->obs_index + 1, "Row count");
+    }
 
     long value_labels_count = 0;
     long i;

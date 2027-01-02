@@ -99,7 +99,9 @@ EXTRA_DIST = \
 	resources/compression_type_0x0d.sas7bdat \
 	resources/format_with_default_32bit.sas7bcat \
 	resources/format_with_default_64bit.sas7bcat \
-	resources/sav_missing_continuations.sav
+	resources/sav_missing_continuations.sav \
+	resources/empty_data.sas7bdat \
+	resources/empty_stop.sas7bdat
 
 include_HEADERS = src/readstat.h
 
