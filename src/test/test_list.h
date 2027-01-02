@@ -4221,6 +4221,22 @@ static rt_test_group_t _test_groups[] = {
                         }
                     }
                 }
+            },
+
+            {
+                .resource_name = "empty_data.sas7bdat",
+                /* Empty SAS data file created with `data empty_data; run;` */
+                .test_formats = RT_FORMAT_SAS7BDAT_64BIT_COMP_NONE,
+                .rows = 1,
+                .columns_count = 0
+            },
+
+            {
+                .resource_name = "empty_stop.sas7bdat",
+                /* Empty SAS data file created with `data empty_stop; stop; run;` */
+                .test_formats = RT_FORMAT_SAS7BDAT_64BIT_COMP_NONE,
+                .rows = 0,
+                .columns_count = 0
             }
         }
     }
